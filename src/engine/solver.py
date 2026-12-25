@@ -1,0 +1,726 @@
+"""Step 6: SSOT decision solver assembling the atomic DecisionSnapshot (MATH_SPEC.md v1.5 §5)."""
+
+from __future__ import annotations
+
+from typing import Optional
+
+import numpy as np
+
+from src.schemas.data_contract import EvaluateRequest, RawCanonicalTable, ScenarioKey
+from src.schemas.snapshot import (
+    ActionCard,
+    AuditTrace,
+    CapabilityTier,
+    DailyAllocation,
+    DecisionSnapshot,
+    FeeRatioValue,
+    FrictionFlag,
+    L0Reason,
+    L0SliderReference,
+    MasterRegime,
+    PromoSource,
+    Q1Status,
+    Q2Feasibility,
+    Q2ReasonCode,
+    Q3Actions,
+    Q4BlockedReason,
+    Q4Pivot,
+    Q4TriggerMode,
+    ScenarioProjection,
+    SnapshotMeta,
+    StatusQuoProjection,
+    VerdictType,
+)
+
+from .accounting import (
+    compute_accounting_metrics,
+    compute_budget_state,
+    compute_guardrail_domains,
+    intersect_intervals,
+    intervals_contain,
+    solve_master_inequality,
+)
+from .estimator import (
+    BOOTSTRAP_B,
+    BOOTSTRAP_SEED,
+    DEFAULT_PROMO_MULTIPLIER,
+    SCENARIO_KEYS,
+    WLS_HALF_LIFE_DAYS,
+    EstimatorResult,
+    RealInterval,
+    _empirical_fee_ratio_quantile,
+    estimate,
+    evaluate_mbb_uniform,
+    format_fee_ratio,
+    max_p_hit_over_intervals,
+    solve_mbb_superlevel,
+)
+from .fx_calibrator import calibrate_fx
+from .preprocess import preprocess
+from .router import route
+
+
+def _fee_ratio_sort_key(val: Optional[FeeRatioValue]) -> tuple[int, float]:
+    """Order fee ratios cleanly for min/max display: None first, finite ascending, 'INF' last."""
+    if val is None:
+        return (0, 0.0)
+    if val == "INF":
+        return (2, 0.0)
+    return (1, float(val))
+
+
+def _pick_midpoint(intervals: list[RealInterval]) -> tuple[float, float, float]:
+    """Return (lo, hi, midpoint) from the widest interval in a non-empty list."""
+    iv = max(intervals, key=lambda x: x.hi - x.lo)
+    rec = 0.5 * (iv.lo + iv.hi)
+    return float(iv.lo), float(iv.hi), float(rec)
+
+
+def _deterministic_fee_ratio(
+    s_rem: float,
+    g0: float,
+    m: float,
+    obs_spend: float,
+    obs_gmv: float,
+    sum_psi_rem: float,
+    psi_bar_rem: float,
+) -> Optional[FeeRatioValue]:
+    g_rem = g0 * sum_psi_rem + m * psi_bar_rem * s_rem
+    return format_fee_ratio(obs_spend + s_rem, obs_gmv + g_rem)
+
+
+def _build_action_card_l12(
+    action_type: str,
+    feasible: bool,
+    rem_lo: Optional[float],
+    rem_hi: Optional[float],
+    rec: Optional[float],
+    horizon_h: int,
+    req_plat_roi: Optional[float],
+    flags: list[FrictionFlag],
+    omega_k: tuple[float, float],
+    obs_gmv: float,
+    obs_spend: float,
+    target_fee_ratio: float,
+    m_b: np.ndarray,
+) -> ActionCard:
+    if not feasible or rec is None:
+        return ActionCard(
+            action_type=action_type,  # type: ignore[arg-type]
+            feasible=False,
+            friction_flags=flags,
+        )
+    out = evaluate_mbb_uniform(
+        rec, omega_k[0], omega_k[1], obs_gmv, obs_spend, target_fee_ratio, horizon_h, m_b
+    )
+    return ActionCard(
+        action_type=action_type,  # type: ignore[arg-type]
+        feasible=True,
+        rem_spend_lo=rem_lo,
+        rem_spend_hi=rem_hi,
+        recommended_rem_spend=rec,
+        daily_spend_avg=rec / float(horizon_h),
+        req_plat_roi=req_plat_roi,
+        fee_ratio_p10=out.fee_ratio_p10,
+        fee_ratio_p50=out.fee_ratio_p50,
+        fee_ratio_p90=out.fee_ratio_p90,
+        deterministic_fee_ratio=None,
+        p_hit=out.p_hit,
+        friction_flags=flags,
+    )
+
+
+def _build_action_card_l0(
+    action_type: str,
+    feasible: bool,
+    rem_lo: Optional[float],
+    rem_hi: Optional[float],
+    rec: Optional[float],
+    horizon_h: int,
+    req_plat_roi: Optional[float],
+    flags: list[FrictionFlag],
+    omega_k: tuple[float, float],
+    obs_gmv: float,
+    obs_spend: float,
+    sum_psi_rem: float,
+    psi_bar_rem: float,
+) -> ActionCard:
+    if not feasible or rec is None:
+        return ActionCard(
+            action_type=action_type,  # type: ignore[arg-type]
+            feasible=False,
+            friction_flags=flags,
+        )
+    det_fr = _deterministic_fee_ratio(
+        rec, omega_k[0], omega_k[1], obs_spend, obs_gmv, sum_psi_rem, psi_bar_rem
+    )
+    return ActionCard(
+        action_type=action_type,  # type: ignore[arg-type]
+        feasible=True,
+        rem_spend_lo=rem_lo,
+        rem_spend_hi=rem_hi,
+        recommended_rem_spend=rec,
+        daily_spend_avg=rec / float(horizon_h),
+        req_plat_roi=req_plat_roi,
+        fee_ratio_p10=None,
+        fee_ratio_p50=None,
+        fee_ratio_p90=None,
+        deterministic_fee_ratio=det_fr,
+        p_hit=None,
+        friction_flags=flags,
+    )
+
+
+def evaluate(table: RawCanonicalTable, request: EvaluateRequest) -> DecisionSnapshot:
+    """Single source of truth (SSOT) decision engine entry point (6-step acyclic DAG)."""
+    policy = request.policy
+    overrides = request.overrides
+    tau = request.decision_date
+
+    # Step 1: Causal preprocess & strict future cutoff
+    prep = preprocess(table, tau, policy)
+    horizon_h = prep.remaining_days
+
+    # Step 2: Strict t <= tau FX calibration & policy currency conversion
+    fx = calibrate_fx(prep, policy)
+
+    # Step 3: Windows, scale G_ref & MECE routing
+    routing = route(fx.rows, tau)
+
+    # Step 4: Estimation (L1/L2 only; may downgrade to L0 on b1 <= 0)
+    est_res: Optional[EstimatorResult] = None
+    if routing.tier in ("L1", "L2"):
+        est_res = estimate(
+            routing,
+            fx.rows,
+            tau,
+            prep.remaining_dates,
+            prep.future_promo_map,
+            policy,
+            overrides,
+        )
+
+    is_l0 = (routing.tier == "L0") or (est_res is not None and est_res.downgraded_to_l0)
+    capability_tier: CapabilityTier = "L0" if is_l0 else routing.tier
+    l0_reason: Optional[L0Reason] = (
+        routing.l0_reason
+        if routing.tier == "L0"
+        else (est_res.l0_reason if (est_res is not None and est_res.downgraded_to_l0) else None)
+    )
+
+    # Step 5a: Realized Layer 1 accounting metrics
+    acct = compute_accounting_metrics(fx.rows, routing.w_tau, tau, fx.fx_meta.rate_local_per_ad)
+    obs_spend = acct.obs_spend
+    obs_gmv = acct.obs_gmv
+    target_rho = float(policy.target_fee_ratio)
+
+    # Determine scenarios (omega), reference daily spend s_bar_ref, and calendar factors psi_rem
+    downgraded_slope = est_res is not None and est_res.downgraded_to_l0
+    l0_slider_ref: Optional[L0SliderReference] = None
+
+    if is_l0:
+        if overrides.l0_reference_daily_spend is not None:
+            s_bar_ref = float(overrides.l0_reference_daily_spend)
+        elif downgraded_slope and est_res is not None:
+            s_bar_ref = est_res.s_bar_w
+        else:
+            s_bar_ref = (obs_spend / float(acct.obs_total_days)) if acct.obs_total_days > 0 else 0.0
+
+        if downgraded_slope and est_res is not None:
+            l0_slider_ref = L0SliderReference(
+                g_bar_w=est_res.g_bar_w,
+                s_bar_w=est_res.s_bar_w,
+                m_range=(0.0, max(0.0, est_res.m_max)),
+            )
+
+        if overrides.l0_manual_scenarios is not None:
+            pts = overrides.l0_manual_scenarios
+            if len(pts) == 1:
+                p0 = (float(pts[0].g0), float(pts[0].m))
+                omega: dict[ScenarioKey, tuple[float, float]] = {"lo": p0, "mid": p0, "hi": p0}
+            else:
+                omega = {
+                    "lo": (float(pts[0].g0), float(pts[0].m)),
+                    "mid": (float(pts[1].g0), float(pts[1].m)),
+                    "hi": (float(pts[2].g0), float(pts[2].m)),
+                }
+        elif downgraded_slope and est_res is not None:
+            p0 = (est_res.g_bar_w, 0.0)
+            omega = {"lo": p0, "mid": p0, "hi": p0}
+        else:
+            if acct.obs_total_days > 0:
+                g0_fb = obs_gmv / float(acct.obs_total_days)
+            elif routing.w_tau:
+                g0_fb = float(np.mean([r.g_c for r in routing.w_tau if r.g_c is not None]))
+            else:
+                g0_fb = 0.0
+            p0 = (max(0.0, g0_fb), 0.0)
+            omega = {"lo": p0, "mid": p0, "hi": p0}
+
+        if overrides.promo_multiplier is not None:
+            psi_promo = float(overrides.promo_multiplier)
+            promo_source: PromoSource = "USER_OVERRIDE"
+        else:
+            psi_promo = DEFAULT_PROMO_MULTIPLIER
+            promo_source = "DEFAULT_CONFIG"
+
+        psi_rem = np.array(
+            [psi_promo if prep.future_promo_map.get(d, 0) == 1 else 1.0 for d in prep.remaining_dates],
+            dtype=np.float64,
+        )
+    else:
+        assert est_res is not None
+        s_bar_ref = est_res.s_bar_w
+        omega = est_res.scenarios
+        psi_promo = est_res.psi_promo
+        promo_source = est_res.promo_source
+        psi_rem = est_res.psi_rem
+
+    s_rem_sq = float(horizon_h) * s_bar_ref
+    sum_psi_rem = float(np.sum(psi_rem))
+    psi_bar_rem = sum_psi_rem / float(horizon_h)
+
+    # Step 5b: Three-state budget bounds & high-spend guardrail domains
+    budget_state = compute_budget_state(fx.policy_values, obs_spend, s_rem_sq)
+    search_cap = budget_state.effective_search_cap
+    guardrail = compute_guardrail_domains(
+        routing.w_tau,
+        acct.p_tau,
+        s_bar_ref,
+        s_rem_sq,
+        obs_spend,
+        obs_gmv,
+        target_rho,
+        budget_state,
+        policy,
+    )
+
+    # Master inequality regimes across all 3 scenarios
+    mi_by_k = {
+        k: solve_master_inequality(
+            obs_spend,
+            obs_gmv,
+            omega[k][0] * sum_psi_rem,
+            omega[k][1] * psi_bar_rem,
+            target_rho,
+            search_cap,
+        )
+        for k in SCENARIO_KEYS
+    }
+    master_regime_by_scenario: dict[ScenarioKey, MasterRegime] = {
+        k: mi_by_k[k].regime for k in SCENARIO_KEYS
+    }
+    delta0_mid = mi_by_k["mid"].delta0
+
+    # Q1 Status Quo Projection
+    if is_l0:
+        fr_vals = [
+            _deterministic_fee_ratio(
+                s_rem_sq, omega[k][0], omega[k][1], obs_spend, obs_gmv, sum_psi_rem, psi_bar_rem
+            )
+            for k in SCENARIO_KEYS
+        ]
+        fr_sorted = sorted(fr_vals, key=_fee_ratio_sort_key)
+        status_quo = StatusQuoProjection(
+            rem_spend_plan=s_rem_sq,
+            fee_ratio_p10=None,
+            fee_ratio_p50=None,
+            fee_ratio_p90=None,
+            deterministic_fee_ratio_range=(fr_sorted[0], fr_sorted[-1]),
+            p_hit=None,
+        )
+    else:
+        assert est_res is not None and est_res.m_b is not None
+        sq_out = evaluate_mbb_uniform(
+            s_rem_sq,
+            omega["mid"][0],
+            omega["mid"][1],
+            obs_gmv,
+            obs_spend,
+            target_rho,
+            horizon_h,
+            est_res.m_b,
+        )
+        status_quo = StatusQuoProjection(
+            rem_spend_plan=s_rem_sq,
+            fee_ratio_p10=sq_out.fee_ratio_p10,
+            fee_ratio_p50=sq_out.fee_ratio_p50,
+            fee_ratio_p90=sq_out.fee_ratio_p90,
+            deterministic_fee_ratio_range=None,
+            p_hit=sq_out.p_hit,
+        )
+
+    q1_status = Q1Status(
+        obs_spend=obs_spend,
+        obs_gmv=obs_gmv,
+        obs_fee_ratio=acct.obs_fee_ratio,
+        target_fee_ratio=target_rho,
+        paired_coverage_days=acct.paired_coverage_days,
+        obs_total_days=acct.obs_total_days,
+        obs_plat_roi=acct.obs_plat_roi,
+        obs_kappa=acct.obs_kappa,
+        recent_subsidy_factor_s=acct.recent_subsidy_factor_s,
+        recent_attr_share_a=acct.recent_attr_share_a,
+        status_quo=status_quo,
+    )
+
+    # Q2 Feasibility
+    i_eff: list[RealInterval] = []
+    active_scenario: Optional[ScenarioKey] = None
+    active_m_zero = False
+
+    if is_l0:
+        i_soft = {
+            k: intersect_intervals(
+                [mi_by_k[k].interval] if mi_by_k[k].interval is not None else [],
+                guardrail.c_soft,
+            )
+            for k in SCENARIO_KEYS
+        }
+        i_all = {
+            k: intersect_intervals(
+                [mi_by_k[k].interval] if mi_by_k[k].interval is not None else [],
+                guardrail.c_all,
+            )
+            for k in SCENARIO_KEYS
+        }
+        common_soft = intersect_intervals(
+            intersect_intervals(i_soft["lo"], i_soft["mid"]), i_soft["hi"]
+        )
+        common_all = intersect_intervals(
+            intersect_intervals(i_all["lo"], i_all["mid"]), i_all["hi"]
+        )
+
+        if common_soft:
+            verdict: VerdictType = "FEASIBLE"
+            reason_code: Q2ReasonCode = "L0_COMMON_FEASIBLE"
+            l0_common_feasible: Optional[bool] = True
+            active_scenario = "mid"
+            i_eff = common_all
+            active_m_zero = all(omega[k][1] == 0.0 for k in SCENARIO_KEYS)
+        elif any(i_all[k] for k in SCENARIO_KEYS):
+            verdict = "BORDERLINE"
+            reason_code = "L0_PARTIAL_SCENARIO_FEASIBLE"
+            l0_common_feasible = False
+            if i_all["mid"]:
+                active_scenario = "mid"
+            else:
+                active_scenario = next(k for k in SCENARIO_KEYS if i_all[k])
+            i_eff = i_all[active_scenario]
+            active_m_zero = omega[active_scenario][1] == 0.0
+        else:
+            verdict = "INFEASIBLE"
+            reason_code = "L0_INFEASIBLE"
+            l0_common_feasible = False
+            active_scenario = None
+            i_eff = []
+            active_m_zero = True
+
+        q2_feasibility = Q2Feasibility(
+            verdict=verdict,
+            active_threshold_theta=None,
+            active_scenario=active_scenario,
+            p_hit_soft_base=None,
+            p_hit_all_by_scenario=None,
+            best_p_hit_all=None,
+            l0_common_feasible=l0_common_feasible,
+            master_regime_by_scenario=master_regime_by_scenario,
+            stop_headroom_delta0_mid=delta0_mid,
+            guardrail=guardrail.info,
+            reason_code=reason_code,
+        )
+    else:
+        assert est_res is not None and est_res.m_b is not None
+        m_b = est_res.m_b
+        p_hit_soft_base = max_p_hit_over_intervals(
+            guardrail.c_soft, omega["mid"][0], omega["mid"][1], obs_gmv, obs_spend, target_rho, horizon_h, m_b
+        )
+        p_hit_all_by_scenario = {
+            k: max_p_hit_over_intervals(
+                guardrail.c_all, omega[k][0], omega[k][1], obs_gmv, obs_spend, target_rho, horizon_h, m_b
+            )
+            for k in SCENARIO_KEYS
+        }
+        best_p_hit_all = max(p_hit_all_by_scenario.values())
+
+        if p_hit_soft_base >= 0.70:
+            verdict = "FEASIBLE"
+            theta: Optional[float] = 0.70
+            active_scenario = "mid"
+            reason_code = "FEASIBLE_WITHIN_SOFT_BUDGET"
+        elif best_p_hit_all >= 0.30:
+            verdict = "BORDERLINE"
+            theta = 0.30
+            reason_code = "BORDERLINE_SENSITIVE_OR_APPROVAL_NEEDED"
+            if p_hit_all_by_scenario["mid"] >= 0.30:
+                active_scenario = "mid"
+            else:
+                active_scenario = max(SCENARIO_KEYS, key=lambda k: p_hit_all_by_scenario[k])
+        else:
+            verdict = "INFEASIBLE"
+            theta = None
+            active_scenario = None
+            reason_code = "INFEASIBLE_ALL_SCENARIOS"
+
+        if verdict != "INFEASIBLE" and active_scenario is not None and theta is not None:
+            i_eff = solve_mbb_superlevel(
+                guardrail.c_all,
+                omega[active_scenario][0],
+                omega[active_scenario][1],
+                obs_gmv,
+                obs_spend,
+                target_rho,
+                horizon_h,
+                m_b,
+                theta,
+            )
+            active_m_zero = omega[active_scenario][1] == 0.0
+
+        q2_feasibility = Q2Feasibility(
+            verdict=verdict,
+            active_threshold_theta=theta,
+            active_scenario=active_scenario,
+            p_hit_soft_base=p_hit_soft_base,
+            p_hit_all_by_scenario=p_hit_all_by_scenario,
+            best_p_hit_all=best_p_hit_all,
+            l0_common_feasible=None,
+            master_regime_by_scenario=master_regime_by_scenario,
+            stop_headroom_delta0_mid=delta0_mid,
+            guardrail=guardrail.info,
+            reason_code=reason_code,
+        )
+
+    # Q3 Action Cards (STOP, THROTTLE, SCALE)
+    if verdict == "INFEASIBLE" or active_scenario is None:
+        status_quo_feasible = False
+        actions = [
+            ActionCard(action_type="STOP", feasible=False, friction_flags=[]),
+            ActionCard(action_type="THROTTLE", feasible=False, friction_flags=[]),
+            ActionCard(action_type="SCALE", feasible=False, friction_flags=[]),
+        ]
+    else:
+        omega_act = omega[active_scenario]
+
+        def _make_card(
+            a_type: str,
+            feas: bool,
+            r_lo: Optional[float],
+            r_hi: Optional[float],
+            rec_val: Optional[float],
+            req_roi: Optional[float],
+            fl: list[FrictionFlag],
+        ) -> ActionCard:
+            if is_l0:
+                return _build_action_card_l0(
+                    a_type, feas, r_lo, r_hi, rec_val, horizon_h, req_roi, fl,
+                    omega_act, obs_gmv, obs_spend, sum_psi_rem, psi_bar_rem,
+                )
+            assert est_res is not None and est_res.m_b is not None
+            return _build_action_card_l12(
+                a_type, feas, r_lo, r_hi, rec_val, horizon_h, req_roi, fl,
+                omega_act, obs_gmv, obs_spend, target_rho, est_res.m_b,
+            )
+
+        # STOP: 0 in I_eff
+        stop_feas = intervals_contain(i_eff, 0.0)
+        stop_flags: list[FrictionFlag] = (
+            ["COLD_START_RISK_GT_5D"] if (stop_feas and horizon_h > 5) else []
+        )
+        stop_card = _make_card(
+            "STOP", stop_feas, 0.0 if stop_feas else None, 0.0 if stop_feas else None,
+            0.0 if stop_feas else None, None, stop_flags,
+        )
+
+        # THROTTLE: I_eff intersect (0, s_rem_sq)
+        throttle_ivs = (
+            intersect_intervals(i_eff, [RealInterval(0.0, s_rem_sq, False, False)])
+            if s_rem_sq > 0.0
+            else []
+        )
+        if throttle_ivs:
+            th_lo, th_hi, th_rec = _pick_midpoint(throttle_ivs)
+            throttle_card = _make_card(
+                "THROTTLE", True, th_lo, th_hi, th_rec, None, ["LOW_SPEND_NO_ROI_GUARDRAIL"]
+            )
+        else:
+            throttle_card = _make_card("THROTTLE", False, None, None, None, None, [])
+
+        # STATUS QUO feasibility
+        status_quo_feasible = (s_rem_sq > 0.0) and intervals_contain(i_eff, s_rem_sq)
+
+        # SCALE: gated by m=0 and budget confirmation
+        if active_m_zero:
+            scale_card = _make_card(
+                "SCALE", False, None, None, None, None, ["SCALE_BLOCKED_ZERO_SLOPE"]
+            )
+        elif budget_state.scale_locked_by_unconfirmed_budget:
+            scale_card = _make_card(
+                "SCALE", False, None, None, None, None, ["SCALE_LOCKED_UNCONFIRMED_BUDGET"]
+            )
+        else:
+            scale_ivs = (
+                intersect_intervals(i_eff, [RealInterval(s_rem_sq, search_cap, False, True)])
+                if search_cap > s_rem_sq
+                else []
+            )
+            if not scale_ivs:
+                scale_card = _make_card(
+                    "SCALE", False, None, None, None, None, ["EXCEEDS_SEARCH_CAP"]
+                )
+            else:
+                sc_lo, sc_hi, sc_rec = _pick_midpoint(scale_ivs)
+                g_req = max(0.0, (obs_spend + sc_rec) / target_rho - obs_gmv)
+                hk = guardrail.info.high_spend_kappa
+                req_plat_roi = (
+                    float(g_req / (sc_rec * hk))
+                    if (hk is not None and hk > 0.0 and sc_rec > 0.0)
+                    else None
+                )
+                sc_flags: list[FrictionFlag] = []
+                soft_tol = 1e-9 * max(1.0, budget_state.remaining_soft_budget)
+                if sc_rec > budget_state.remaining_soft_budget + soft_tol:
+                    sc_flags.append("EXCEEDS_SOFT_BUDGET_APPROVAL_REQUIRED")
+                h_roi = guardrail.info.high_spend_plat_roi
+                if h_roi is not None and req_plat_roi is not None and req_plat_roi > 1.20 * h_roi:
+                    sc_flags.append("ROI_JUMP_GT_20PCT_RISK")
+                scale_card = _make_card(
+                    "SCALE", True, sc_lo, sc_hi, sc_rec, req_plat_roi, sc_flags
+                )
+
+        actions = [stop_card, throttle_card, scale_card]
+
+    q3_actions = Q3Actions(
+        effective_scenario=active_scenario,
+        status_quo_feasible=status_quo_feasible,
+        actions=actions,
+    )
+
+    # Q4 Pivot
+    triggered = verdict == "INFEASIBLE"
+    trigger_mode: Q4TriggerMode = (
+        "AUTO_INFEASIBLE" if triggered else "OPTIONAL_IF_ABANDON_RATIO"
+    )
+    blocked_reason: Optional[Q4BlockedReason] = None
+    projections_by_scenario: Optional[dict[ScenarioKey, ScenarioProjection]] = None
+    target_gmv_progress_mid: Optional[float] = None
+    daily_allocation_plan: list[DailyAllocation] = []
+
+    if not budget_state.budget_confirmed or search_cap <= 0.0:
+        blocked_reason = "BUDGET_UNCONFIRMED_OR_ZERO"
+    elif is_l0 and (omega["mid"][1] == 0.0 or all(omega[k][1] == 0.0 for k in SCENARIO_KEYS)):
+        blocked_reason = "ZERO_MARGINAL_RETURN"
+    else:
+        s_push = search_cap * (psi_rem / sum_psi_rem)
+        daily_allocation_plan = [
+            DailyAllocation(date=d, psi=float(psi_t), spend=float(sp))
+            for d, psi_t, sp in zip(prep.remaining_dates, psi_rem, s_push)
+        ]
+
+        projections_by_scenario = {}
+        if is_l0:
+            for k in SCENARIO_KEYS:
+                g0_k, m_k = omega[k]
+                g_rem_k = float(np.sum(psi_rem * (g0_k + m_k * s_push)))
+                g_tot_k = obs_gmv + g_rem_k
+                projections_by_scenario[k] = ScenarioProjection(
+                    gmv_p10=None,
+                    gmv_p50=None,
+                    gmv_p90=None,
+                    fee_ratio_p50=None,
+                    gmv_deterministic=g_tot_k,
+                    fee_ratio_deterministic=format_fee_ratio(obs_spend + search_cap, g_tot_k),
+                )
+            mid_gmv_val = projections_by_scenario["mid"].gmv_deterministic
+        else:
+            assert est_res is not None and est_res.r_tilde_paths is not None
+            r_paths = est_res.r_tilde_paths
+            tot_spend_push = obs_spend + search_cap
+            for k in SCENARIO_KEYS:
+                g0_k, m_k = omega[k]
+                g_hat_t = psi_rem * (g0_k + m_k * s_push)
+                g_rem_b = np.maximum(0.0, (1.0 + r_paths) * g_hat_t[None, :]).sum(axis=1)
+                g_tot_b = obs_gmv + g_rem_b
+                p10, p50, p90 = np.quantile(g_tot_b, [0.10, 0.50, 0.90])
+
+                pos_mask = g_tot_b > 0.0
+                n_inf = int(np.sum(~pos_mask)) if tot_spend_push > 0.0 else 0
+                finite_fr = (
+                    np.sort(tot_spend_push / g_tot_b[pos_mask])
+                    if np.any(pos_mask)
+                    else np.empty(0)
+                )
+                projections_by_scenario[k] = ScenarioProjection(
+                    gmv_p10=float(p10),
+                    gmv_p50=float(p50),
+                    gmv_p90=float(p90),
+                    fee_ratio_p50=_empirical_fee_ratio_quantile(finite_fr, n_inf, 0.50),
+                    gmv_deterministic=None,
+                    fee_ratio_deterministic=None,
+                )
+            mid_gmv_val = projections_by_scenario["mid"].gmv_p50
+
+        t_gmv_c = fx.policy_values.target_gmv_ref_c
+        if t_gmv_c is not None and t_gmv_c > 0.0 and mid_gmv_val is not None:
+            target_gmv_progress_mid = float(mid_gmv_val / t_gmv_c)
+
+    q4_pivot = Q4Pivot(
+        triggered=triggered,
+        trigger_mode=trigger_mode,
+        blocked_reason=blocked_reason,
+        approved_budget_cap=search_cap,
+        primary_scenario="mid",
+        projections_by_scenario=projections_by_scenario,
+        target_gmv_progress_mid=target_gmv_progress_mid,
+        daily_allocation_plan=daily_allocation_plan,
+    )
+
+    audit_trace = AuditTrace(
+        spec_version="1.5",
+        bootstrap_seed=BOOTSTRAP_SEED,
+        bootstrap_B=BOOTSTRAP_B,
+        block_length_L=(est_res.block_length_L if (not is_l0 and est_res is not None) else None),
+        wls_half_life_days=WLS_HALF_LIFE_DAYS,
+        mbb_weighting=("DECAY_BLOCK_WEIGHTED_CENTERED" if not is_l0 else None),
+        mbb_residual_mean_after_centering=(
+            est_res.mbb_residual_mean if (not is_l0 and est_res is not None) else None
+        ),
+        non_promo_days_used=len(routing.w_np),
+        promo_days_used=len(routing.w_p),
+        promo_multiplier_used=psi_promo,
+        promo_multiplier_source=promo_source,
+        wls_slope_raw=(est_res.b1_raw if est_res is not None else None),
+        wls_slope_clipped=(
+            est_res.b1_clipped if (est_res is not None and not est_res.downgraded_to_l0) else None
+        ),
+        slope_max_cap=(est_res.m_max if est_res is not None else None),
+        scenario_multipliers=(
+            est_res.slope_multipliers
+            if (est_res is not None and not est_res.downgraded_to_l0)
+            else None
+        ),
+    )
+
+    meta = SnapshotMeta(
+        store_alias=policy.store_id,
+        decision_date=tau,
+        month_total_days=prep.month_total_days,
+        remaining_days=horizon_h,
+        capability_tier=capability_tier,
+        is_deterministic_l0=is_l0,
+        l0_reason=l0_reason,
+        display_currency=policy.ad_currency,
+        local_currency=policy.local_currency,
+        fx_calibration=fx.fx_meta,
+        budget_state=budget_state,
+        l0_slider_reference=l0_slider_ref,
+        is_anonymized_demo=False,
+    )
+
+    return DecisionSnapshot(
+        meta=meta,
+        q1_status=q1_status,
+        q2_feasibility=q2_feasibility,
+        q3_actions=q3_actions,
+        q4_pivot=q4_pivot,
+        audit_trace=audit_trace,
+    )
