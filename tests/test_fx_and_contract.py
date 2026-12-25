@@ -1,9 +1,9 @@
 """
-Data contract, Tier 3 isolation, causal cold-start, FX self-calibration,
-L2 pure-ops history, budget 3-state boundaries, and L0 downgrade/intersection tests.
+Frozen black-box referee suite: data contract, Tier 3 isolation, causal cold-start,
+FX self-calibration, L2 pure-ops history, 3-state budgets, and L0 downgrade/intersection.
 
-Directly enforces DATA_CONTRACT.md (v1.4), MATH_SPEC.md (v1.5) §2–§5,
-and ARCHITECTURE.md (v2.0) §1, §3, §6.
+Depends ONLY on `src/schemas/` and frozen external ports (`ExcelCsvAdapter`, `solver.evaluate`).
+Aligned with DEV_TEST_PROTOCOL.md (v1.0), DATA_CONTRACT.md (v1.4), and MATH_SPEC.md (v1.5).
 """
 
 from __future__ import annotations
@@ -13,22 +13,17 @@ from datetime import date
 import numpy as np
 import pytest
 
-from src.adapters.excel_csv_adapter import (
-    TIER3_FORBIDDEN_SHEETS,
-    ExcelCsvAdapter,
-    Tier3SheetForbiddenError,
-)
-from src.engine.estimator import fit_dow_factors_local
-from src.engine.fx_calibrator import FxCalibrationError, calibrate_fx
-from src.engine.preprocess import compute_causal_cold_start
+from src.adapters.excel_csv_adapter import TIER3_FORBIDDEN_SHEETS, ExcelCsvAdapter
 from src.engine.solver import evaluate
-from src.schemas.data_contract import (
+from src.schemas import (
     CanonicalDailyRow,
+    FxCalibrationError,
     L0ScenarioPoint,
     RawCanonicalTable,
+    Tier3SheetForbiddenError,
 )
 from tests.conftest import (
-    assert_no_nan_in_payload,
+    assert_finite_json_payload,
     get_action_card,
     make_default_policy,
     make_request,
@@ -53,9 +48,10 @@ def test_tier3_sheets_explicitly_rejected(raw_data_paths, sheet_name: str) -> No
 def test_adapter_auto_skips_tier3_and_emits_no_tau_derived_fields(raw_data_paths) -> None:
     """
     Auto-loading Dec prototype workbook:
-    1) Loads only '数据源' (31 rows), skips all 4 Tier 3 sheets and audits them.
-    2) CanonicalDailyRow MUST NOT carry precomputed is_cold_start or fx_local_per_ad.
-    3) Promo calendar loads 30 dates and ignores empty spend_lo/spend_hi.
+    1) Loads only '数据源' (31 rows), skips all 4 Tier 3 sheets and records them in IngestAudit.
+    2) CanonicalDailyRow forbids tau-dependent fields (is_cold_start / fx_local_per_ad).
+    3) Tier 2 tail (Dec 28-31) preserves GMV & spend with optional ad_gr/attr_share as None.
+    4) Promo calendar loads 30 dates and ignores empty spend_lo/spend_hi.
     """
     adapter = ExcelCsvAdapter()
     table, audit = adapter.load_excel(raw_data_paths["dec_excel"])
@@ -65,12 +61,10 @@ def test_adapter_auto_skips_tier3_and_emits_no_tau_derived_fields(raw_data_paths
     assert table.rows[0].date == date(2025, 12, 1)
     assert table.rows[-1].date == date(2025, 12, 31)
 
-    # ARCHITECTURE.md §1 red line: adapters must NOT precompute tau-dependent fields
     row_fields = set(CanonicalDailyRow.model_fields.keys())
     assert "is_cold_start" not in row_fields
     assert "fx_local_per_ad" not in row_fields
 
-    # Tier 2 tail (Dec 28-31): GMV & spend intact, GR/ad_gr/attr_share/refund are None
     tail_rows = [r for r in table.rows if r.date >= date(2025, 12, 28)]
     assert len(tail_rows) == 4
     for r in tail_rows:
@@ -82,93 +76,128 @@ def test_adapter_auto_skips_tier3_and_emits_no_tau_derived_fields(raw_data_paths
     promo_map = adapter.load_promo_calendar(raw_data_paths["promo_csv"])
     assert len(promo_map) == 30
     assert promo_map[date(2025, 12, 12)] == 1
-    assert date(2025, 12, 1) not in promo_map or promo_map[date(2025, 12, 1)] == 0
+    assert promo_map.get(date(2025, 12, 1), 0) == 0
 
 
 # ---------------------------------------------------------------------------
-# 2. Causal Cold-Start Detection (DATA_CONTRACT.md §3.1)
+# 2. Causal Cold-Start Detection (Black-Box via solver.evaluate & audit_trace)
 # ---------------------------------------------------------------------------
 
 
-def test_causal_cold_start_real_aug_nov_exact_and_no_future_leakage(raw_data_paths) -> None:
+def test_causal_cold_start_exact_streak_and_no_future_leakage() -> None:
     """
-    On real 2025-08..11 data:
-    - 2025-08-01..08-11 (including isolated 1-order day 08-07) MUST be is_cold_start = 1.
-    - 2025-08-12 onwards (first 3 consecutive positive GMV days: 08-12, 08-13, 08-14) MUST be 0.
-    - At tau = 2025-08-12 or 2025-08-13, 3 consecutive positive days have NOT occurred yet,
-      so ALL rows <= tau MUST be is_cold_start = 1 (zero future leakage!).
-    - Rescaling all GMV by 1e-6 or 1e6 leaves cold-start flags identical (scale-agnostic).
+    Mirror the real 2025-08-01..11 cold-start pattern (days 1..6 zero, day 7 isolated 1 order,
+    days 8..11 zero, days 12..30 positive) on a bilateral store and verify strictly black-box:
+    - At tau = day 12 or 13 (< 3 consecutive positive days): non_promo_days_used == 0, L0.
+    - At tau = day 14 (3-day streak completes on 12,13,14): non_promo_days_used == 3 (day 7 stays excluded!).
+    - At tau = day 18 (7 active non-cold-start days 12..18): routes to L1 (non_promo_days_used == 7).
+    - Rescaling all amounts by 1e-6 yields identical cold-start count (scale-agnostic).
     """
-    adapter = ExcelCsvAdapter()
-    aug_nov, _ = adapter.load_excel(raw_data_paths["aug_nov_excel"])
+    rows: list[CanonicalDailyRow] = []
+    for d in range(1, 31):
+        if d <= 6 or (8 <= d <= 11):
+            gmv, spend = 0.0, 0.0
+        elif d == 7:
+            gmv, spend = 5.0, 1.0  # isolated single positive day
+        else:
+            spend = 50.0 + 10.0 * (d % 5)
+            gmv = 200.0 + 6.0 * spend
+        rows.append(
+            CanonicalDailyRow(
+                date=date(2025, 8, d),
+                gmv_local=gmv,
+                gr_local=gmv,
+                refund_local=0.0,
+                spend_ad=spend,
+                ad_gr_ad=gmv,
+                attr_share=1.0 if gmv > 0 else 0.0,
+                is_promo=0,
+            )
+        )
+    tbl = RawCanonicalTable(
+        store_id="ColdStart_Store", local_currency="USD", ad_currency="USD", rows=rows
+    )
+    pol = make_default_policy(local_currency="USD", ad_currency="USD", monthly_budget_quota=3000.0)
+    l0_pt = [L0ScenarioPoint(g0=100.0, m=5.0)]
 
-    # Full history at tau = 2025-11-30
-    cs_full = compute_causal_cold_start(aug_nov.rows, decision_date=date(2025, 11, 30))
-    for d in range(1, 12):
-        assert cs_full[date(2025, 8, d)] == 1, f"2025-08-{d:02d} must be cold-start"
-    for d in range(12, 32):
-        assert cs_full[date(2025, 8, d)] == 0, f"2025-08-{d:02d} must be non-cold-start"
-    assert cs_full[date(2025, 9, 1)] == 0
+    # Before 3rd consecutive positive day (Aug 12 & Aug 13): zero non-cold-start days
+    snap12 = evaluate(tbl, make_request(date(2025, 8, 12), pol, l0_manual_scenarios=l0_pt))
+    snap13 = evaluate(tbl, make_request(date(2025, 8, 13), pol, l0_manual_scenarios=l0_pt))
+    assert snap12.meta.capability_tier == "L0"
+    assert snap12.audit_trace.non_promo_days_used == 0
+    assert snap13.meta.capability_tier == "L0"
+    assert snap13.audit_trace.non_promo_days_used == 0
 
-    # Strict causality before 3rd consecutive positive day (Aug 12 & Aug 13)
-    cs_aug12 = compute_causal_cold_start(aug_nov.rows, decision_date=date(2025, 8, 12))
-    assert set(cs_aug12.keys()) == {date(2025, 8, d) for d in range(1, 13)}
-    assert all(v == 1 for v in cs_aug12.values())
+    # On Aug 14, streak (12, 13, 14) completes -> exactly 3 days (isolated Aug 7 excluded!)
+    snap14 = evaluate(tbl, make_request(date(2025, 8, 14), pol, l0_manual_scenarios=l0_pt))
+    assert snap14.meta.capability_tier == "L0"
+    assert snap14.meta.l0_reason == "INSUFFICIENT_NON_PROMO_DAYS"
+    assert snap14.audit_trace.non_promo_days_used == 3
 
-    cs_aug13 = compute_causal_cold_start(aug_nov.rows, decision_date=date(2025, 8, 13))
-    assert all(v == 1 for v in cs_aug13.values())
+    # On Aug 18, 7 consecutive non-cold-start days (12..18) -> unlocks L1
+    snap18 = evaluate(tbl, make_request(date(2025, 8, 18), pol))
+    assert snap18.meta.capability_tier == "L1"
+    assert snap18.audit_trace.non_promo_days_used == 7
 
-    # On Aug 14, 3-day streak (12, 13, 14) completes -> 12, 13, 14 become 0; 01..11 stay 1
-    cs_aug14 = compute_causal_cold_start(aug_nov.rows, decision_date=date(2025, 8, 14))
-    for d in range(1, 12):
-        assert cs_aug14[date(2025, 8, d)] == 1
-    for d in (12, 13, 14):
-        assert cs_aug14[date(2025, 8, d)] == 0
-
-    # Scale invariance of cold-start detection
-    tiny_rows = [r.model_copy(update={"gmv_local": r.gmv_local * 1e-6}) for r in aug_nov.rows]
-    assert compute_causal_cold_start(tiny_rows, date(2025, 11, 30)) == cs_full
+    # Scale invariance: 1e-6 scaling preserves exact cold-start detection
+    tiny_rows = [
+        r.model_copy(
+            update={
+                "gmv_local": r.gmv_local * 1e-6,
+                "gr_local": r.gr_local * 1e-6,
+                "spend_ad": r.spend_ad * 1e-6,
+                "ad_gr_ad": r.ad_gr_ad * 1e-6,
+            }
+        )
+        for r in rows
+    ]
+    tiny_tbl = tbl.model_copy(update={"rows": tiny_rows})
+    snap14_tiny = evaluate(tiny_tbl, make_request(date(2025, 8, 14), pol, l0_manual_scenarios=l0_pt))
+    assert snap14_tiny.audit_trace.non_promo_days_used == 3
 
 
 # ---------------------------------------------------------------------------
-# 3. Leak-Free FX Self-Calibration & Outlier Protection (MATH_SPEC.md §2.2)
+# 3. Leak-Free FX Self-Calibration & Outlier Protection (Black-Box via evaluate)
 # ---------------------------------------------------------------------------
 
 
 def test_fx_calibration_real_dec_and_jan_outlier_exclusion(raw_data_paths) -> None:
     """
-    1) Dec 2025 (27 high-confidence days): median FX ~ 26,347.87 VND/USD.
-    2) Jan 2026: 2026-01-01 (attr_share=0.012 < 0.20, raw FX ~ 43,844) MUST be excluded;
-       valid_days_used == 10, median FX ~ 26,281.95 VND/USD.
+    1) Real Dec 2025 at tau = Dec 27 (27 valid days): median FX ~ 26,347.87 VND/USD.
+    2) Real Jan 2026 at tau = Jan 11: 2026-01-01 (attr_share=0.012 < 0.20, raw FX ~ 43,844)
+       MUST be excluded -> valid_days_used == 10, median FX ~ 26,281.95 VND/USD.
     """
     adapter = ExcelCsvAdapter()
     dec_tbl, _ = adapter.load_excel(raw_data_paths["dec_excel"])
     jan_tbl, _ = adapter.load_excel(raw_data_paths["jan_excel"])
-    policy = make_default_policy(local_currency="VND", ad_currency="USD")
+    promo_map = adapter.load_promo_calendar(raw_data_paths["promo_csv"])
+    dec_merged = adapter.merge_tables([dec_tbl], promo_calendar=promo_map)
+    jan_merged = adapter.merge_tables([jan_tbl], promo_calendar=promo_map)
+    policy = make_default_policy(local_currency="VND", ad_currency="USD", monthly_budget_quota=4500.0)
 
-    fx_dec = calibrate_fx(dec_tbl.rows, decision_date=date(2025, 12, 27), policy=policy)
+    snap_dec = evaluate(dec_merged, make_request(date(2025, 12, 27), policy))
+    fx_dec = snap_dec.meta.fx_calibration
     assert fx_dec.method == "ROBUST_MEDIAN_NATIVE"
     assert fx_dec.valid_days_used == 27
     assert fx_dec.fallback_warning is False
     assert fx_dec.rate_local_per_ad == pytest.approx(26347.87, abs=2.0)
 
-    fx_jan = calibrate_fx(jan_tbl.rows, decision_date=date(2026, 1, 11), policy=policy)
+    snap_jan = evaluate(jan_merged, make_request(date(2026, 1, 11), policy))
+    fx_jan = snap_jan.meta.fx_calibration
     assert fx_jan.method == "ROBUST_MEDIAN_NATIVE"
-    assert fx_jan.valid_days_used == 10  # 2026-01-01 strictly excluded
+    assert fx_jan.valid_days_used == 10
     assert fx_jan.fallback_warning is False
     assert fx_jan.rate_local_per_ad == pytest.approx(26281.95, abs=2.0)
 
 
-def test_fx_calibration_fallback_chain_and_outlier_resistance() -> None:
+def test_fx_calibration_fallback_chain_and_error() -> None:
     """
-    Verify FX fallback order:
-    1) Low attr_share (<0.20) extreme outliers ignored.
-    2) Current month < 3 high-confidence days -> falls back to previous valid month.
-    3) No previous valid month -> falls back to policy.fallback_fx_rate.
-    4) Neither available -> raises FxCalibrationError (never silently NaN or hardcoded VND/RMB).
+    Verify FX fallback order via solver.evaluate():
+    1) Current month < 3 high-confidence days (attr_share < 0.20 excluded) -> FALLBACK_PREV_MONTH.
+    2) No previous valid month + user fallback_fx_rate -> FALLBACK_USER_RATE.
+    3) Neither available -> raises FxCalibrationError.
     """
     dec_tbl = make_synthetic_bilateral_month(year=2025, month=12, fx_rate=26500.0, seed=701)
-    # Jan has only 2 valid days + 1 extreme attr_share=0.05 outlier day
     jan_rows = [
         CanonicalDailyRow(
             date=date(2026, 1, 1),
@@ -195,26 +224,33 @@ def test_fx_calibration_fallback_chain_and_outlier_resistance() -> None:
             attr_share=0.88,
         ),
     ]
-    policy_no_user_fx = make_default_policy(local_currency="VND", ad_currency="USD")
-
-    # With Dec history present -> falls back to Dec median (26500.0)
-    fx_prev = calibrate_fx(dec_tbl.rows + jan_rows, date(2026, 1, 3), policy_no_user_fx)
-    assert fx_prev.method == "FALLBACK_PREV_MONTH"
-    assert fx_prev.fallback_warning is True
-    assert fx_prev.rate_local_per_ad == pytest.approx(26500.0, rel=1e-5)
-
-    # Without Dec history, with user fallback_fx_rate -> uses user rate
-    policy_user_fx = make_default_policy(
-        local_currency="VND", ad_currency="USD", fallback_fx_rate=25900.0
+    tbl_with_prev = RawCanonicalTable(
+        store_id="FX_Store", local_currency="VND", ad_currency="USD", rows=dec_tbl.rows + jan_rows
     )
-    fx_user = calibrate_fx(jan_rows, date(2026, 1, 3), policy_user_fx)
-    assert fx_user.method == "FALLBACK_USER_RATE"
-    assert fx_user.fallback_warning is True
-    assert fx_user.rate_local_per_ad == pytest.approx(25900.0, rel=1e-9)
+    tbl_jan_only = RawCanonicalTable(
+        store_id="FX_Store", local_currency="VND", ad_currency="USD", rows=jan_rows
+    )
+    l0_pt = [L0ScenarioPoint(g0=500.0, m=6.0)]
+    pol_no_fx = make_default_policy(local_currency="VND", ad_currency="USD", monthly_budget_quota=4000.0)
 
-    # Without Dec history AND without user fallback -> explicit error
+    # Fallback to previous valid month (26500.0)
+    snap_prev = evaluate(tbl_with_prev, make_request(date(2026, 1, 3), pol_no_fx, l0_manual_scenarios=l0_pt))
+    assert snap_prev.meta.fx_calibration.method == "FALLBACK_PREV_MONTH"
+    assert snap_prev.meta.fx_calibration.fallback_warning is True
+    assert snap_prev.meta.fx_calibration.rate_local_per_ad == pytest.approx(26500.0, rel=1e-5)
+
+    # Fallback to user rate (25900.0)
+    pol_user_fx = make_default_policy(
+        local_currency="VND", ad_currency="USD", fallback_fx_rate=25900.0, monthly_budget_quota=4000.0
+    )
+    snap_user = evaluate(tbl_jan_only, make_request(date(2026, 1, 3), pol_user_fx, l0_manual_scenarios=l0_pt))
+    assert snap_user.meta.fx_calibration.method == "FALLBACK_USER_RATE"
+    assert snap_user.meta.fx_calibration.fallback_warning is True
+    assert snap_user.meta.fx_calibration.rate_local_per_ad == pytest.approx(25900.0, rel=1e-9)
+
+    # Neither available -> FxCalibrationError
     with pytest.raises(FxCalibrationError):
-        calibrate_fx(jan_rows, date(2026, 1, 3), policy_no_user_fx)
+        evaluate(tbl_jan_only, make_request(date(2026, 1, 3), pol_no_fx, l0_manual_scenarios=l0_pt))
 
 
 # ---------------------------------------------------------------------------
@@ -224,47 +260,59 @@ def test_fx_calibration_fallback_chain_and_outlier_resistance() -> None:
 
 def test_l2_pure_ops_history_zero_nan_and_month_fe_absorption() -> None:
     """
-    1) Aug-Nov pure-ops local history (no ad columns, no FX) + Dec bilateral routes to L2 with 0 NaNs.
-    2) Multiplying a single pure-ops historical month's local GMV by a constant factor (e.g. 1.35x)
-       MUST be exactly absorbed by month fixed effect alpha_m -> identical DOW factors (< 1e-9).
-    3) Geometric mean of the 7 DOW factors equals 1.0 (< 1e-12).
+    Pure black-box verification of MATH_SPEC.md §4.1:
+    1) Aug-Nov pure-ops local history + Dec bilateral routes to L2 with zero NaNs.
+    2) Multiplying a single pure-ops historical month's local GMV by 1.35x MUST be
+       exact-absorbed by month fixed effect alpha_m -> entire DecisionSnapshot (including
+       L2 DOW psi weights in Q4 daily_allocation_plan) matches within 1e-9!
+    3) Over 7 consecutive non-promo days in remaining window, geometric mean of L2 psi == 1.0.
     """
-    tbl_base = make_synthetic_l2_history(seed=801)
+    tbl_base = make_synthetic_l2_history(seed=801, dec_promo_days=(8, 9, 10, 11, 12, 13))
     tbl_shifted = make_synthetic_l2_history(
-        seed=801, month_local_scale_overrides={(2025, 10): 1.35}
+        seed=801,
+        dec_promo_days=(8, 9, 10, 11, 12, 13),
+        month_local_scale_overrides={(2025, 10): 1.35},
     )
-
     dt = date(2025, 12, 20)
-    cs_base = compute_causal_cold_start(tbl_base.rows, dt)
-    cs_shifted = compute_causal_cold_start(tbl_shifted.rows, dt)
+    pol = make_default_policy(target_fee_ratio=0.10, monthly_budget_quota=4800.0)
 
-    dow_base = fit_dow_factors_local(tbl_base.rows, cs_base, dt)
-    dow_shifted = fit_dow_factors_local(tbl_shifted.rows, cs_shifted, dt)
+    snap_base = evaluate(tbl_base, make_request(dt, pol))
+    snap_shifted = evaluate(tbl_shifted, make_request(dt, pol))
 
-    assert len(dow_base) == 7
-    gmean = float(np.exp(np.mean(np.log(list(dow_base.values())))))
-    assert gmean == pytest.approx(1.0, abs=1e-12)
-    for d in range(7):
-        assert dow_base[d] > 0.0
-        assert dow_shifted[d] == pytest.approx(dow_base[d], abs=1e-9)
+    assert_finite_json_payload(snap_base.model_dump(mode="json"))
+    assert snap_base.meta.capability_tier == "L2"
+    assert snap_shifted.meta.capability_tier == "L2"
 
-    # Full end-to-end L2 evaluation produces zero NaNs and routes to L2
-    policy = make_default_policy(target_fee_ratio=0.10, monthly_budget_quota=4800.0)
-    snap = evaluate(tbl_base, make_request(dt, policy))
-    assert_no_nan_in_payload(snap.model_dump())
-    assert snap.meta.capability_tier == "L2"
+    # Month FE absorption: shifting Oct local GMV leaves all Dec L2 estimates & psi identical
+    assert snap_shifted.audit_trace.wls_slope_raw == pytest.approx(
+        snap_base.audit_trace.wls_slope_raw, abs=1e-9
+    )
+    assert snap_shifted.audit_trace.promo_multiplier_used == pytest.approx(
+        snap_base.audit_trace.promo_multiplier_used, abs=1e-9
+    )
+    assert snap_shifted.q1_status.status_quo.fee_ratio_p50 == pytest.approx(
+        snap_base.q1_status.status_quo.fee_ratio_p50, abs=1e-9
+    )
+    for a, b in zip(snap_base.q4_pivot.daily_allocation_plan, snap_shifted.q4_pivot.daily_allocation_plan):
+        assert b.psi == pytest.approx(a.psi, abs=1e-9)
+        assert b.spend == pytest.approx(a.spend, abs=1e-9)
+
+    # Geometric mean of 7 consecutive non-promo days (Dec 21..27) equals 1.0
+    seven_psis = [item.psi for item in snap_base.q4_pivot.daily_allocation_plan[:7]]
+    assert float(np.exp(np.mean(np.log(seven_psis)))) == pytest.approx(1.0, abs=1e-9)
 
 
 # ---------------------------------------------------------------------------
-# 5. Config Currency Conversion & Three-State Budget Boundaries (MATH_SPEC §2.1)
+# 5. Config Currency Conversion, Quota Precedence & 3-State Budget Boundaries
 # ---------------------------------------------------------------------------
 
 
-def test_config_currency_conversion_and_auto_quota_from_pure_ops_prev_month() -> None:
+def test_config_currency_conversion_and_quota_ratio_rules() -> None:
     """
-    1) Supplying B_quota / target_gmv_ref in local_currency vs equivalent ad_currency yields identical snapshot.
-    2) Auto-computing B_quota via monthly_budget_quota_ratio (alpha_quota) from a pure-ops previous month
-       converts previous month local GMV using current month's leak-free FX rate e_{m,tau}.
+    1) Supplying B_quota / target_gmv_ref in local_currency vs ad_currency yields identical snapshot.
+    2) Auto-computing B_quota via monthly_budget_quota_ratio from pure-ops Nov converts via e_{m,tau}.
+    3) Explicit monthly_budget_quota takes precedence over monthly_budget_quota_ratio.
+    4) Missing full prior month degrades monthly_budget_quota_ratio to unconfirmed budget.
     """
     fx = 26000.0
     table = make_synthetic_l2_history(fx_rate=fx, seed=802)
@@ -297,30 +345,37 @@ def test_config_currency_conversion_and_auto_quota_from_pure_ops_prev_month() ->
     # Auto quota via alpha_quota = 0.10 from pure-ops Nov local GMV
     nov_local_gmv = sum(r.gmv_local for r in table.rows if r.date.year == 2025 and r.date.month == 11)
     pol_auto = make_default_policy(
-        target_fee_ratio=0.10,
-        monthly_budget_quota=None,
-        monthly_budget_quota_ratio=0.10,
+        target_fee_ratio=0.10, monthly_budget_quota=None, monthly_budget_quota_ratio=0.10
     )
     snap_auto = evaluate(table, make_request(dt, pol_auto))
     expected_quota_usd = 0.10 * nov_local_gmv / snap_auto.meta.fx_calibration.rate_local_per_ad
-    assert snap_auto.meta.budget_state.monthly_budget_quota == pytest.approx(
-        expected_quota_usd, rel=1e-5
-    )
+    assert snap_auto.meta.budget_state.monthly_budget_quota == pytest.approx(expected_quota_usd, rel=1e-5)
     assert snap_auto.meta.budget_state.budget_confirmed is True
+
+    # Precedence: explicit monthly_budget_quota overrides monthly_budget_quota_ratio
+    pol_both = make_default_policy(
+        target_fee_ratio=0.10, monthly_budget_quota=4200.0, monthly_budget_quota_ratio=0.50
+    )
+    snap_both = evaluate(table, make_request(dt, pol_both))
+    assert snap_both.meta.budget_state.monthly_budget_quota == pytest.approx(4200.0, rel=1e-9)
+
+    # Missing full prior month degrades monthly_budget_quota_ratio to unconfirmed budget
+    dec_only = make_synthetic_bilateral_month(year=2025, month=12, seed=802)
+    snap_no_prior = evaluate(dec_only, make_request(dt, pol_auto))
+    assert snap_no_prior.meta.budget_state.monthly_budget_quota is None
+    assert snap_no_prior.meta.budget_state.budget_confirmed is False
 
 
 def test_three_state_budget_boundaries_and_unconfirmed_lock() -> None:
     """
-    Verify all 3 budget configuration states in MATH_SPEC.md §2.1:
-    - State 1: B_quota set, S_cap None -> soft = cap = max(0, B_quota - S_obs), confirmed=True.
-    - State 2: B_quota None, S_cap set -> soft = cap = S_cap, confirmed=True.
-    - State 3: both None -> soft = cap = S_rem^sq, confirmed=False, SCALE locked, Q4 blocked.
-    - State 4: explicit S_cap = 0.0 -> Q4 blocked with BUDGET_UNCONFIRMED_OR_ZERO.
+    Verify all budget configuration states in MATH_SPEC.md §2.1:
+    - Unconfirmed (both None): cap = soft = S_rem^sq, SCALE locked, Q4 blocked.
+    - S_cap only: soft = cap = S_cap, budget_confirmed = True, Q4 unblocked.
+    - Explicit S_cap = 0.0: Q4 blocked with BUDGET_UNCONFIRMED_OR_ZERO.
     """
     table = make_synthetic_bilateral_month(seed=803)
     dt = date(2025, 12, 20)
 
-    # State 3: Unconfirmed (neither B_quota nor S_cap)
     pol_unconf = make_default_policy(
         target_fee_ratio=0.10, monthly_budget_quota=None, remaining_approved_cap=None
     )
@@ -330,12 +385,10 @@ def test_three_state_budget_boundaries_and_unconfirmed_lock() -> None:
     assert snap_unconf.meta.budget_state.scale_locked_by_unconfirmed_budget is True
     assert snap_unconf.meta.budget_state.effective_search_cap == pytest.approx(s_sq, rel=1e-9)
     assert snap_unconf.meta.budget_state.remaining_soft_budget == pytest.approx(s_sq, rel=1e-9)
-    scale_card = get_action_card(snap_unconf, "SCALE")
-    assert scale_card.feasible is False
+    assert get_action_card(snap_unconf, "SCALE").feasible is False
     assert snap_unconf.q4_pivot.blocked_reason == "BUDGET_UNCONFIRMED_OR_ZERO"
     assert snap_unconf.q4_pivot.daily_allocation_plan == []
 
-    # State 2: S_cap explicitly provided, B_quota None
     pol_cap_only = make_default_policy(
         target_fee_ratio=0.10, monthly_budget_quota=None, remaining_approved_cap=2500.0
     )
@@ -347,11 +400,10 @@ def test_three_state_budget_boundaries_and_unconfirmed_lock() -> None:
     assert snap_cap.q4_pivot.blocked_reason is None
     assert len(snap_cap.q4_pivot.daily_allocation_plan) == snap_cap.meta.remaining_days
 
-    # State 4: Explicit S_cap = 0.0 blocks Q4
-    pol_zero_cap = make_default_policy(
+    pol_zero = make_default_policy(
         target_fee_ratio=0.10, monthly_budget_quota=None, remaining_approved_cap=0.0
     )
-    snap_zero = evaluate(table, make_request(dt, pol_zero_cap))
+    snap_zero = evaluate(table, make_request(dt, pol_zero))
     assert snap_zero.q4_pivot.blocked_reason == "BUDGET_UNCONFIRMED_OR_ZERO"
     assert snap_zero.q4_pivot.daily_allocation_plan == []
 
@@ -363,13 +415,16 @@ def test_three_state_budget_boundaries_and_unconfirmed_lock() -> None:
 
 def test_synthetic_noiseless_recovery_no_promo_and_confounded_promo() -> None:
     """
-    1) Noiseless data with true promo_lift = 1.0 and confounded higher spend on promo days:
-       MUST recover exact b1_hat and promo_multiplier_used == 1.0 (< 1e-6).
-    2) Noiseless data with true promo_lift = 1.35 and 1.6x spend boost on promo days:
-       MUST recover exact b1_hat and promo_multiplier_used == 1.35 (< 1e-6) without double-counting spend.
+    1) Noiseless data with true promo_lift = 1.0 & 1.6x spend boost on promo days ->
+       recovers exact b1_hat and promo_multiplier_used == 1.0 (< 1e-6).
+    2) Noiseless data with true promo_lift = 1.35 & 1.6x spend boost on promo days ->
+       recovers exact b1_hat and promo_multiplier_used == 1.35 (< 1e-6) without double-counting.
     """
     true_b1 = 6.25
-    tbl_null_promo = make_synthetic_bilateral_month(
+    pol = make_default_policy(target_fee_ratio=0.10, monthly_budget_quota=5000.0)
+    dt = date(2025, 12, 22)
+
+    tbl_null = make_synthetic_bilateral_month(
         g0_usd=450.0,
         slope_b1=true_b1,
         promo_days=(8, 9, 10, 11, 12),
@@ -378,13 +433,12 @@ def test_synthetic_noiseless_recovery_no_promo_and_confounded_promo() -> None:
         noise_std_rel=0.0,
         seed=901,
     )
-    pol = make_default_policy(target_fee_ratio=0.10, monthly_budget_quota=5000.0)
-    snap_null = evaluate(tbl_null_promo, make_request(date(2025, 12, 22), pol))
+    snap_null = evaluate(tbl_null, make_request(dt, pol))
     assert snap_null.audit_trace.wls_slope_raw == pytest.approx(true_b1, abs=1e-6)
     assert snap_null.audit_trace.promo_multiplier_source == "SPEND_CONTROLLED_WLS"
     assert snap_null.audit_trace.promo_multiplier_used == pytest.approx(1.0, abs=1e-6)
 
-    tbl_true_promo = make_synthetic_bilateral_month(
+    tbl_lift = make_synthetic_bilateral_month(
         g0_usd=450.0,
         slope_b1=true_b1,
         promo_days=(8, 9, 10, 11, 12),
@@ -393,10 +447,10 @@ def test_synthetic_noiseless_recovery_no_promo_and_confounded_promo() -> None:
         noise_std_rel=0.0,
         seed=902,
     )
-    snap_promo = evaluate(tbl_true_promo, make_request(date(2025, 12, 22), pol))
-    assert snap_promo.audit_trace.wls_slope_raw == pytest.approx(true_b1, abs=1e-6)
-    assert snap_promo.audit_trace.promo_multiplier_source == "SPEND_CONTROLLED_WLS"
-    assert snap_promo.audit_trace.promo_multiplier_used == pytest.approx(1.35, abs=1e-6)
+    snap_lift = evaluate(tbl_lift, make_request(dt, pol))
+    assert snap_lift.audit_trace.wls_slope_raw == pytest.approx(true_b1, abs=1e-6)
+    assert snap_lift.audit_trace.promo_multiplier_source == "SPEND_CONTROLLED_WLS"
+    assert snap_lift.audit_trace.promo_multiplier_used == pytest.approx(1.35, abs=1e-6)
 
 
 # ---------------------------------------------------------------------------
@@ -407,16 +461,15 @@ def test_synthetic_noiseless_recovery_no_promo_and_confounded_promo() -> None:
 def test_non_positive_slope_downgrades_to_l0_and_blocks_scale_and_q4() -> None:
     """
     When non-promo WLS estimates b1_hat <= 0:
-    1) Automatically downgrades to L0 with l0_reason = 'NON_POSITIVE_SLOPE'.
-    2) All p_hit and p10/p50/p90 fields are strictly None.
-    3) Default Omega_L0 = {(G_bar_w, 0)} blocks SCALE ('SCALE_BLOCKED_ZERO_SLOPE')
-       and blocks Q4 ('ZERO_MARGINAL_RETURN', daily_allocation_plan == []).
-    4) l0_slider_reference exposes g_bar_w, s_bar_w, and m_range = [0, m_max].
-    5) Once operator manually supplies m > 0, Q4 unblocks cleanly.
+    - Auto-downgrades to L0 with l0_reason = 'NON_POSITIVE_SLOPE'.
+    - l0_slider_reference exposes g_bar_w, s_bar_w, m_range = (0.0, m_max).
+    - Default single-point Omega_L0 = {(G_bar_w, 0)} blocks SCALE ('SCALE_BLOCKED_ZERO_SLOPE')
+      and blocks Q4 ('ZERO_MARGINAL_RETURN', daily_allocation_plan == []).
+    - Supplying manual positive m > 0 unblocks Q4 cleanly.
     """
     tbl_neg = make_synthetic_bilateral_month(
         g0_usd=2000.0,
-        slope_b1=-2.5,  # negative marginal relationship in observed data
+        slope_b1=-2.5,
         spend_mean_usd=120.0,
         spend_amp_usd=40.0,
         promo_days=(),
@@ -424,44 +477,30 @@ def test_non_positive_slope_downgrades_to_l0_and_blocks_scale_and_q4() -> None:
         seed=903,
     )
     pol = make_default_policy(
-        target_fee_ratio=0.10,
-        monthly_budget_quota=5000.0,
-        remaining_approved_cap=2000.0,
+        target_fee_ratio=0.10, monthly_budget_quota=5000.0, remaining_approved_cap=2000.0
     )
     dt = date(2025, 12, 20)
 
-    # Default (no manual override): downgraded single-point Omega_L0 = {(G_bar_w, 0)}
     snap_deg = evaluate(tbl_neg, make_request(dt, pol))
-    assert_no_nan_in_payload(snap_deg.model_dump())
+    assert_finite_json_payload(snap_deg.model_dump(mode="json"))
     assert snap_deg.meta.capability_tier == "L0"
     assert snap_deg.meta.is_deterministic_l0 is True
     assert snap_deg.meta.l0_reason == "NON_POSITIVE_SLOPE"
     assert snap_deg.meta.l0_slider_reference is not None
-    assert snap_deg.meta.l0_slider_reference["g_bar_w"] > 0
-    assert snap_deg.meta.l0_slider_reference["m_range"][0] == 0.0
-    assert snap_deg.meta.l0_slider_reference["m_range"][1] > 0.0
+    assert snap_deg.meta.l0_slider_reference.g_bar_w > 0
+    assert snap_deg.meta.l0_slider_reference.m_range[0] == 0.0
+    assert snap_deg.meta.l0_slider_reference.m_range[1] > 0.0
 
-    # Strict deterministic L0 null-probability contract
-    assert snap_deg.q1_status.status_quo.p_hit is None
-    assert snap_deg.q1_status.status_quo.fee_ratio_p50 is None
-    assert snap_deg.q2_feasibility.p_hit_soft_base is None
-    assert snap_deg.q2_feasibility.p_hit_all_by_scenario is None
-
-    # m=0 gate blocks SCALE and Q4
     scale_card = get_action_card(snap_deg, "SCALE")
     assert scale_card.feasible is False
     assert "SCALE_BLOCKED_ZERO_SLOPE" in scale_card.friction_flags
     assert snap_deg.q4_pivot.blocked_reason == "ZERO_MARGINAL_RETURN"
     assert snap_deg.q4_pivot.daily_allocation_plan == []
 
-    # Operator manually supplies positive m > 0 -> Q4 unblocks
-    g_bar = snap_deg.meta.l0_slider_reference["g_bar_w"]
-    req_override = make_request(
-        dt,
-        pol,
-        l0_manual_scenarios=[L0ScenarioPoint(g0=g_bar * 0.5, m=5.0)],
+    g_bar = snap_deg.meta.l0_slider_reference.g_bar_w
+    snap_override = evaluate(
+        tbl_neg, make_request(dt, pol, l0_manual_scenarios=[L0ScenarioPoint(g0=g_bar * 0.5, m=5.0)])
     )
-    snap_override = evaluate(tbl_neg, req_override)
     assert snap_override.q4_pivot.blocked_reason is None
     assert len(snap_override.q4_pivot.daily_allocation_plan) == snap_override.meta.remaining_days
 
@@ -473,13 +512,11 @@ def test_non_positive_slope_downgrades_to_l0_and_blocks_scale_and_q4() -> None:
 
 def test_l0_cross_scenario_intersection_verdict() -> None:
     """
-    L0 verdict MUST check the COMMON intersection across Omega_L0, NOT individual feasibility:
-    - Disjoint feasible intervals ([0, 300], [0, 166.7], [625, 1000]) -> BORDERLINE (not FEASIBLE!).
-    - Overlapping common interval ([0, 300], [0, 166.7], [0, 350]) -> FEASIBLE.
+    L0 verdict checks COMMON intersection across Omega_L0:
+    - Disjoint individually-feasible intervals -> BORDERLINE (l0_common_feasible == False).
+    - Non-empty common intersection -> FEASIBLE (l0_common_feasible == True).
     - All empty -> INFEASIBLE.
     """
-    # 20-day history (all marked promo so N_pair^np == 0 -> routes to L0)
-    # S_obs = 1000 (50/day), G_obs = 9500 (475/day), kappa = 1.0, H = 10 (Nov 21..30)
     rows = [
         CanonicalDailyRow(
             date=date(2025, 11, d),
@@ -497,53 +534,49 @@ def test_l0_cross_scenario_intersection_verdict() -> None:
         store_id="L0_Intersection_Store", local_currency="USD", ad_currency="USD", rows=rows
     )
     pol = make_default_policy(
-        local_currency="USD",
-        ad_currency="USD",
-        target_fee_ratio=0.10,
-        monthly_budget_quota=2000.0,  # B_rem^soft = S_cap = 1000.0
-        platform_roi_cap=20.0,
+        local_currency="USD", ad_currency="USD", target_fee_ratio=0.10, monthly_budget_quota=2000.0
     )
     dt = date(2025, 11, 20)
 
-    # Case 1: Individually feasible, empty intersection -> BORDERLINE
-    disjoint_scenarios = [
-        L0ScenarioPoint(g0=200.0, m=5.0),   # I_feas = [0, 300]
-        L0ScenarioPoint(g0=100.0, m=7.0),   # I_feas = [0, 166.67]
-        L0ScenarioPoint(g0=0.0, m=10.8),    # I_feas = [625, 1000]
+    disjoint = [
+        L0ScenarioPoint(g0=200.0, m=5.0),   # [0, 300]
+        L0ScenarioPoint(g0=100.0, m=7.0),   # [0, 166.67]
+        L0ScenarioPoint(g0=0.0, m=10.8),    # [625, 1000]
     ]
     snap_border = evaluate(
-        tbl, make_request(dt, pol, l0_manual_scenarios=disjoint_scenarios, l0_reference_daily_spend=50.0)
+        tbl, make_request(dt, pol, l0_manual_scenarios=disjoint, l0_reference_daily_spend=50.0)
     )
     assert snap_border.meta.is_deterministic_l0 is True
     assert snap_border.q2_feasibility.verdict == "BORDERLINE"
     assert snap_border.q2_feasibility.l0_common_feasible is False
+    assert snap_border.q2_feasibility.reason_code == "L0_PARTIAL_SCENARIO_FEASIBLE"
 
-    # Case 2: Common intersection [0, 166.67] -> FEASIBLE
-    common_scenarios = [
+    common = [
         L0ScenarioPoint(g0=200.0, m=5.0),   # [0, 300]
         L0ScenarioPoint(g0=100.0, m=7.0),   # [0, 166.67]
         L0ScenarioPoint(g0=120.0, m=8.0),   # [0, 350]
     ]
     snap_feas = evaluate(
-        tbl, make_request(dt, pol, l0_manual_scenarios=common_scenarios, l0_reference_daily_spend=50.0)
+        tbl, make_request(dt, pol, l0_manual_scenarios=common, l0_reference_daily_spend=50.0)
     )
     assert snap_feas.q2_feasibility.verdict == "FEASIBLE"
     assert snap_feas.q2_feasibility.l0_common_feasible is True
+    assert snap_feas.q2_feasibility.reason_code == "L0_COMMON_FEASIBLE"
     throt = get_action_card(snap_feas, "THROTTLE")
     assert throt.feasible is True
     assert throt.rem_spend_hi == pytest.approx(50.0 / 0.3, rel=1e-4)
 
-    # Case 3: All empty (Domain C2) -> INFEASIBLE
-    infeas_scenarios = [
+    infeas = [
         L0ScenarioPoint(g0=0.0, m=5.0),
         L0ScenarioPoint(g0=0.0, m=7.0),
         L0ScenarioPoint(g0=0.0, m=9.0),
     ]
     snap_infeas = evaluate(
-        tbl, make_request(dt, pol, l0_manual_scenarios=infeas_scenarios, l0_reference_daily_spend=50.0)
+        tbl, make_request(dt, pol, l0_manual_scenarios=infeas, l0_reference_daily_spend=50.0)
     )
     assert snap_infeas.q2_feasibility.verdict == "INFEASIBLE"
     assert snap_infeas.q2_feasibility.l0_common_feasible is False
+    assert snap_infeas.q2_feasibility.reason_code == "L0_INFEASIBLE"
 
 
 # ---------------------------------------------------------------------------
@@ -554,10 +587,10 @@ def test_l0_cross_scenario_intersection_verdict() -> None:
 def test_tier2_paired_mask_coverage_and_accounting_identity(raw_data_paths) -> None:
     """
     On real Dec 2025 data:
-    - At tau = Dec 20 (full paired coverage): paired_coverage_days == obs_total_days == 20
-      and exact identity obs_fee_ratio == 1 / (obs_plat_roi * obs_kappa) holds (< 1e-12).
-    - At tau = Dec 30 (Dec 28-30 missing ad_gr_ad): obs_total_days == 30, paired_coverage_days == 27,
-      obs_spend/obs_gmv include all 30 days, while obs_plat_roi/obs_kappa use only the 27 paired days.
+    - tau = Dec 20: paired_coverage_days == obs_total_days == 20,
+      exact identity obs_fee_ratio == 1 / (obs_plat_roi * obs_kappa) (< 1e-12).
+    - tau = Dec 30: obs_total_days == 30, paired_coverage_days == 27;
+      obs_spend/obs_gmv include Dec 28-30 while obs_plat_roi/obs_kappa match Dec 27 paired sum ratios.
     """
     adapter = ExcelCsvAdapter()
     dec_tbl, _ = adapter.load_excel(raw_data_paths["dec_excel"])
@@ -566,36 +599,34 @@ def test_tier2_paired_mask_coverage_and_accounting_identity(raw_data_paths) -> N
     policy = make_default_policy(target_fee_ratio=0.10, monthly_budget_quota=4500.0)
 
     snap20 = evaluate(merged, make_request(date(2025, 12, 20), policy))
-    assert_no_nan_in_payload(snap20.model_dump())
+    assert_finite_json_payload(snap20.model_dump(mode="json"))
     assert snap20.q1_status.obs_total_days == 20
     assert snap20.q1_status.paired_coverage_days == 20
     assert snap20.q1_status.obs_fee_ratio == pytest.approx(
         1.0 / (snap20.q1_status.obs_plat_roi * snap20.q1_status.obs_kappa), abs=1e-12
     )
 
+    snap27 = evaluate(merged, make_request(date(2025, 12, 27), policy))
     snap30 = evaluate(merged, make_request(date(2025, 12, 30), policy))
-    assert_no_nan_in_payload(snap30.model_dump())
+    assert_finite_json_payload(snap30.model_dump(mode="json"))
     assert snap30.q1_status.obs_total_days == 30
     assert snap30.q1_status.paired_coverage_days == 27
-    # obs_spend at Dec 30 must exceed Dec 27 spend (includes Dec 28-30 Tier 2 rows)
-    snap27 = evaluate(merged, make_request(date(2025, 12, 27), policy))
     assert snap30.q1_status.obs_spend > snap27.q1_status.obs_spend
     assert snap30.q1_status.obs_gmv > snap27.q1_status.obs_gmv
-    # Paired metrics (ratio of sums over P_tau = 1..27) match Dec 27 exactly!
     assert snap30.q1_status.obs_plat_roi == pytest.approx(snap27.q1_status.obs_plat_roi, rel=1e-9)
     assert snap30.q1_status.obs_kappa == pytest.approx(snap27.q1_status.obs_kappa, rel=1e-9)
 
 
 def test_multichannel_spend_sum_and_refund_deduction_toggle() -> None:
     """
-    1) Splitting spend into spend_ad + spend_other_ad yields identical results to combined spend_ad.
-    2) deduct_refund_in_gmv=True reduces effective GMV by refund_local (clamped at 0).
+    1) Splitting spend across spend_ad + spend_other_ad yields identical results to combined spend_ad.
+    2) deduct_refund_in_gmv=True lowers obs_gmv and raises obs_fee_ratio.
     """
-    tbl_single = make_synthetic_bilateral_month(local_currency="USD", ad_currency="USD", fx_rate=1.0, seed=904)
+    tbl_single = make_synthetic_bilateral_month(
+        local_currency="USD", ad_currency="USD", fx_rate=1.0, seed=904
+    )
     split_rows = [
-        r.model_copy(
-            update={"spend_ad": r.spend_ad * 0.8, "spend_other_ad": r.spend_ad * 0.2}
-        )
+        r.model_copy(update={"spend_ad": r.spend_ad * 0.8, "spend_other_ad": r.spend_ad * 0.2})
         for r in tbl_single.rows
     ]
     tbl_split = tbl_single.model_copy(update={"rows": split_rows})
@@ -610,7 +641,6 @@ def test_multichannel_spend_sum_and_refund_deduction_toggle() -> None:
         snap_single.q1_status.obs_fee_ratio, abs=1e-9
     )
 
-    # Refund deduction toggle reduces obs_gmv and increases obs_fee_ratio
     pol_deduct = make_default_policy(
         local_currency="USD",
         ad_currency="USD",

@@ -1,12 +1,9 @@
 """
-Shared fixtures and deterministic synthetic dataset factories for pre-modeling TDD tests.
+Shared fixtures and deterministic synthetic dataset factories for the frozen black-box
+acceptance test suite.
 
-All synthetic datasets and assertions are derived strictly from the frozen specifications:
-- DATA_CONTRACT.md (v1.4)
-- MATH_SPEC.md (v1.5)
-- ARCHITECTURE.md (v2.0)
-
-No implementation details from any prior prototype are referenced or assumed.
+Strictly depends ONLY on frozen boundary contracts in `src/schemas/` (zero internal
+engine imports). Aligned with DEV_TEST_PROTOCOL.md (v1.0) and MATH_SPEC.md (v1.5).
 """
 
 from __future__ import annotations
@@ -19,7 +16,7 @@ from typing import Iterable
 import numpy as np
 import pytest
 
-from src.schemas.data_contract import (
+from src.schemas import (
     CanonicalDailyRow,
     EvaluateRequest,
     L0ScenarioPoint,
@@ -60,11 +57,6 @@ def raw_data_paths() -> dict[str, Path]:
 # ---------------------------------------------------------------------------
 
 
-def _daterange(start: date, end: date) -> list[date]:
-    days = (end - start).days + 1
-    return [start + timedelta(days=i) for i in range(days)]
-
-
 def make_synthetic_bilateral_month(
     *,
     year: int = 2025,
@@ -88,11 +80,10 @@ def make_synthetic_bilateral_month(
     missing_tail_days: int = 0,
 ) -> RawCanonicalTable:
     """
-    Generate a clean, deterministic single-month bilateral dataset obeying:
+    Generate a deterministic single-month bilateral dataset obeying:
         G_usd(t) = psi_t * (g0_usd + slope_b1 * S_usd(t)) * (1 + eps_t)
         GR_local(t) = G_local(t) / subsidy_factor
         Y_usd(t) = GR_local(t) * attr_share(t) / fx_rate
-    so implied FX = GR_local * attr_share / Y_usd == fx_rate exactly.
     """
     rng = np.random.default_rng(seed)
     n_days = calendar.monthrange(year, month)[1]
@@ -104,7 +95,6 @@ def make_synthetic_bilateral_month(
         d = date(year, month, day)
         is_promo = 1 if day in promo_set else 0
 
-        # Deterministic varied spend so WLS has solid X variance
         wave = np.sin(2.0 * np.pi * (day - 1) / 7.0) + 0.35 * np.cos(day * 0.7)
         spend = max(10.0, spend_mean_usd + spend_amp_usd * wave)
         if is_promo:
@@ -117,8 +107,9 @@ def make_synthetic_bilateral_month(
         gr_local = gmv_local / subsidy_factor
         refund_local = gmv_local * 0.04
 
-        # Attribution share increases mildly with spend, staying in [0.55, 0.98]
-        attr_share = float(np.clip(attr_share_base + 0.03 * np.tanh((spend - spend_mean_usd) / 50.0), 0.55, 0.98))
+        attr_share = float(
+            np.clip(attr_share_base + 0.03 * np.tanh((spend - spend_mean_usd) / 50.0), 0.55, 0.98)
+        )
         ad_gr_ad = (gr_local * attr_share) / fx_rate
 
         is_missing_tail = missing_tail_days > 0 and day > (n_days - missing_tail_days)
@@ -156,13 +147,13 @@ def make_synthetic_l2_history(
     seed: int = 321,
     include_cold_start_aug: bool = True,
     month_local_scale_overrides: dict[tuple[int, int], float] | None = None,
+    dec_promo_days: Iterable[int] = (8, 9, 10, 11, 12, 13),
 ) -> RawCanonicalTable:
     """
-    Generate a 5-month dataset (2025-08..2025-11 pure-ops local-only history + 2025-12 bilateral)
-    that naturally satisfies L2 eligibility (M_full >= 3 full non-cold-start months, N_promo >= 6).
+    Generate a 5-month dataset (2025-08..11 pure-ops local-only history + 2025-12 bilateral)
+    satisfying L2 eligibility (M_full >= 3 full non-cold-start months, N_promo >= 6).
     """
     rng = np.random.default_rng(seed)
-    # Geometric-mean normalized DOW factors
     if dow_multipliers is None:
         raw_dow = {0: 0.92, 1: 0.96, 2: 1.00, 3: 1.02, 4: 1.08, 5: 1.12, 6: 0.91}
         gmean = float(np.exp(np.mean(np.log(list(raw_dow.values())))))
@@ -186,7 +177,6 @@ def make_synthetic_l2_history(
             d = date(y, m, day)
             is_promo = 1 if day in promo_set else 0
 
-            # Mimic real Aug cold-start: 08/01-08/06 zero, 08/07 isolated order, 08/08-08/11 zero
             if include_cold_start_aug and y == 2025 and m == 8:
                 if day <= 6 or (8 <= day <= 11):
                     rows.append(
@@ -243,6 +233,7 @@ def make_synthetic_l2_history(
         local_currency=local_currency,
         ad_currency=ad_currency,
         fx_rate=fx_rate,
+        promo_days=dec_promo_days,
         dow_multipliers=dow_map,
         promo_lift=promo_lift,
         noise_std_rel=noise_std_rel,
@@ -264,10 +255,7 @@ def convert_table_currency(
     new_fx_rate: float,
     old_fx_rate: float,
 ) -> RawCanonicalTable:
-    """
-    Re-express a table's local-currency columns under a new currency and FX rate
-    while keeping all USD / ad-currency economic quantities strictly invariant.
-    """
+    """Re-express local-currency columns under a new currency while preserving ad-currency economics."""
     ratio = new_fx_rate / old_fx_rate
     new_rows = [
         CanonicalDailyRow(
@@ -352,13 +340,13 @@ def get_action_card(snapshot, action_type: str):
     return matches[0]
 
 
-def assert_no_nan_in_payload(obj, path: str = "root") -> None:
-    """Recursively verify that no float NaN exists anywhere in a serialized DecisionSnapshot."""
+def assert_finite_json_payload(obj, path: str = "root") -> None:
+    """Recursively verify zero NaN/Inf raw floats anywhere in a serialized model dump."""
     if isinstance(obj, float):
-        assert not np.isnan(obj), f"NaN found at {path}"
+        assert np.isfinite(obj), f"Non-finite float ({obj}) found at {path}"
     elif isinstance(obj, dict):
         for k, v in obj.items():
-            assert_no_nan_in_payload(v, f"{path}.{k}")
+            assert_finite_json_payload(v, f"{path}.{k}")
     elif isinstance(obj, (list, tuple)):
         for i, v in enumerate(obj):
-            assert_no_nan_in_payload(v, f"{path}[{i}]")
+            assert_finite_json_payload(v, f"{path}[{i}]")
