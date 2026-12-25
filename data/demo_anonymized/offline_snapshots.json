@@ -1,0 +1,5302 @@
+{
+  "2025-12-07|rho=0.08": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-07",
+      "month_total_days": 31,
+      "remaining_days": 24,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26365.777744455572,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 7,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 3453.9902206890974,
+        "effective_search_cap": 3453.9902206890974,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 985.2158779999999,
+      "obs_gmv": 7531.175585463472,
+      "obs_fee_ratio": 0.13081833862719178,
+      "target_fee_ratio": 0.08,
+      "paired_coverage_days": 7,
+      "obs_total_days": 7,
+      "obs_plat_roi": 8.221649072935465,
+      "obs_kappa": 0.9297633757578968,
+      "recent_subsidy_factor_s": 0.9119953419672551,
+      "recent_attr_share_a": 0.9810419767897903,
+      "status_quo": {
+        "rem_spend_plan": 3453.9902206890974,
+        "fee_ratio_p10": 0.12063151575349759,
+        "fee_ratio_p50": 0.1288329960274136,
+        "fee_ratio_p90": 0.13755700889363434,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.0
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 1.0,
+      "p_hit_all_by_scenario": {
+        "lo": 1.0,
+        "mid": 1.0,
+        "hi": 1.0
+      },
+      "best_p_hit_all": 1.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 1410.535956990897,
+      "guardrail": {
+        "high_spend_kappa": 0.9174242472206854,
+        "high_spend_plat_roi": 8.180600749468441,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": false,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.030926513739136047,
+          "fee_ratio_p50": 0.03293972727735238,
+          "fee_ratio_p90": 0.03506927709430219,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.029771633566534898,
+              "fee_ratio_p50": 0.03173355099425178,
+              "fee_ratio_p90": 0.03381205946225705,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.030926513739136047,
+              "fee_ratio_p50": 0.03293972727735238,
+              "fee_ratio_p90": 0.03506927709430219,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.03217460841407798,
+              "fee_ratio_p50": 0.03424121874820288,
+              "fee_ratio_p90": 0.03642359832663991,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "COLD_START_RISK_GT_5D"
+          ]
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 1496.1026629506637,
+          "recommended_rem_spend": 1423.8793959357254,
+          "daily_spend_avg": 59.32830816398856,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.07107648791748622,
+          "fee_ratio_p50": 0.07579516922837974,
+          "fee_ratio_p90": 0.08079900212945831,
+          "deterministic_fee_ratio": null,
+          "p_hit": 0.85,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.06958533209488504,
+              "fee_ratio_p50": 0.07423455409378746,
+              "fee_ratio_p90": 0.07916877536128142,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.9375
+            },
+            "mid": {
+              "fee_ratio_p10": 0.07107648791748622,
+              "fee_ratio_p50": 0.07579516922837974,
+              "fee_ratio_p90": 0.08079900212945831,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.85
+            },
+            "hi": {
+              "fee_ratio_p10": 0.07263295169471927,
+              "fee_ratio_p50": 0.07742281030468914,
+              "fee_ratio_p90": 0.0824977790411165,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.7435
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": [
+            {
+              "pace_multiplier": 1.2,
+              "rem_spend": 4144.788264826917,
+              "daily_spend_avg": 172.69951103445487,
+              "req_plat_roi": 14.883219147910882,
+              "exceeds_roi_cap": false
+            },
+            {
+              "pace_multiplier": 1.5,
+              "rem_spend": 5180.985331033646,
+              "daily_spend_avg": 215.87438879306856,
+              "req_plat_roi": 14.631595948177642,
+              "exceeds_roi_cap": false
+            }
+          ],
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 3453.9902206890974,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": -1.3877787807814457e-17,
+      "mbb_n_eff": 6.932181134836707,
+      "mbb_n_eff_np": 6.932181134836707,
+      "mbb_dof_scale": 1.1855378996374553,
+      "mbb_hist_level_length": 7,
+      "non_promo_days_used": 7,
+      "promo_days_used": 0,
+      "promo_multiplier_used": 1.15,
+      "promo_multiplier_source": "DEFAULT_CONFIG",
+      "wls_slope_raw": 1.5790997121031818,
+      "wls_slope_clipped": 1.5790997121031818,
+      "slope_max_cap": 7.480075640591272,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-07|rho=0.10": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-07",
+      "month_total_days": 31,
+      "remaining_days": 24,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26365.777744455572,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 7,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 3453.9902206890974,
+        "effective_search_cap": 3453.9902206890974,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 985.2158779999999,
+      "obs_gmv": 7531.175585463472,
+      "obs_fee_ratio": 0.13081833862719178,
+      "target_fee_ratio": 0.1,
+      "paired_coverage_days": 7,
+      "obs_total_days": 7,
+      "obs_plat_roi": 8.221649072935465,
+      "obs_kappa": 0.9297633757578968,
+      "recent_subsidy_factor_s": 0.9119953419672551,
+      "recent_attr_share_a": 0.9810419767897903,
+      "status_quo": {
+        "rem_spend_plan": 3453.9902206890974,
+        "fee_ratio_p10": 0.12063151575349759,
+        "fee_ratio_p50": 0.1288329960274136,
+        "fee_ratio_p90": 0.13755700889363434,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.0
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 1.0,
+      "p_hit_all_by_scenario": {
+        "lo": 1.0,
+        "mid": 1.0,
+        "hi": 1.0
+      },
+      "best_p_hit_all": 1.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 2009.4739157386211,
+      "guardrail": {
+        "high_spend_kappa": 0.9174242472206854,
+        "high_spend_plat_roi": 8.180600749468441,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": false,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.030926513739136047,
+          "fee_ratio_p50": 0.03293972727735238,
+          "fee_ratio_p90": 0.03506927709430219,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.029771633566534898,
+              "fee_ratio_p50": 0.03173355099425178,
+              "fee_ratio_p90": 0.03381205946225705,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.030926513739136047,
+              "fee_ratio_p50": 0.03293972727735238,
+              "fee_ratio_p90": 0.03506927709430219,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.03217460841407798,
+              "fee_ratio_p50": 0.03424121874820288,
+              "fee_ratio_p90": 0.03642359832663991,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "COLD_START_RISK_GT_5D"
+          ]
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 2206.667394002253,
+          "recommended_rem_spend": 2110.300015150481,
+          "daily_spend_avg": 87.92916729793671,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.08875585918746305,
+          "fee_ratio_p50": 0.09469883851009035,
+          "fee_ratio_p90": 0.10100789817999434,
+          "deterministic_fee_ratio": null,
+          "p_hit": 0.85,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.08754907859075056,
+              "fee_ratio_p50": 0.09343468072490041,
+              "fee_ratio_p90": 0.09968606026634776,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.9105
+            },
+            "mid": {
+              "fee_ratio_p10": 0.08875585918746305,
+              "fee_ratio_p50": 0.09469883851009035,
+              "fee_ratio_p90": 0.10100789817999434,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.85
+            },
+            "hi": {
+              "fee_ratio_p10": 0.08999637341050877,
+              "fee_ratio_p50": 0.09599767321486385,
+              "fee_ratio_p90": 0.10236526233332788,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.7815
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": [
+            {
+              "pace_multiplier": 1.2,
+              "rem_spend": 4144.788264826917,
+              "daily_spend_avg": 172.69951103445487,
+              "req_plat_roi": 11.510461306685514,
+              "exceeds_roi_cap": false
+            },
+            {
+              "pace_multiplier": 1.5,
+              "rem_spend": 5180.985331033646,
+              "daily_spend_avg": 215.87438879306856,
+              "req_plat_roi": 11.38838554922756,
+              "exceeds_roi_cap": false
+            }
+          ],
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 3453.9902206890974,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": -1.3877787807814457e-17,
+      "mbb_n_eff": 6.932181134836707,
+      "mbb_n_eff_np": 6.932181134836707,
+      "mbb_dof_scale": 1.1855378996374553,
+      "mbb_hist_level_length": 7,
+      "non_promo_days_used": 7,
+      "promo_days_used": 0,
+      "promo_multiplier_used": 1.15,
+      "promo_multiplier_source": "DEFAULT_CONFIG",
+      "wls_slope_raw": 1.5790997121031818,
+      "wls_slope_clipped": 1.5790997121031818,
+      "slope_max_cap": 7.480075640591272,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-07|rho=0.12": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-07",
+      "month_total_days": 31,
+      "remaining_days": 24,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26365.777744455572,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 7,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 3453.9902206890974,
+        "effective_search_cap": 3453.9902206890974,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 985.2158779999999,
+      "obs_gmv": 7531.175585463472,
+      "obs_fee_ratio": 0.13081833862719178,
+      "target_fee_ratio": 0.12,
+      "paired_coverage_days": 7,
+      "obs_total_days": 7,
+      "obs_plat_roi": 8.221649072935465,
+      "obs_kappa": 0.9297633757578968,
+      "recent_subsidy_factor_s": 0.9119953419672551,
+      "recent_attr_share_a": 0.9810419767897903,
+      "status_quo": {
+        "rem_spend_plan": 3453.9902206890974,
+        "fee_ratio_p10": 0.12063151575349759,
+        "fee_ratio_p50": 0.1288329960274136,
+        "fee_ratio_p90": 0.13755700889363434,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.0835
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 1.0,
+      "p_hit_all_by_scenario": {
+        "lo": 1.0,
+        "mid": 1.0,
+        "hi": 1.0
+      },
+      "best_p_hit_all": 1.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 2608.411874486345,
+      "guardrail": {
+        "high_spend_kappa": 0.9174242472206854,
+        "high_spend_plat_roi": 8.180600749468441,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": false,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.030926513739136047,
+          "fee_ratio_p50": 0.03293972727735238,
+          "fee_ratio_p90": 0.03506927709430219,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.029771633566534898,
+              "fee_ratio_p50": 0.03173355099425178,
+              "fee_ratio_p90": 0.03381205946225705,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.030926513739136047,
+              "fee_ratio_p50": 0.03293972727735238,
+              "fee_ratio_p90": 0.03506927709430219,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.03217460841407798,
+              "fee_ratio_p50": 0.03424121874820288,
+              "fee_ratio_p90": 0.03642359832663991,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "COLD_START_RISK_GT_5D"
+          ]
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 2959.81537409815,
+          "recommended_rem_spend": 2836.1847360316674,
+          "daily_spend_avg": 118.17436400131947,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.10639954755012006,
+          "fee_ratio_p50": 0.11358451013406395,
+          "fee_ratio_p90": 0.12122045442544836,
+          "deterministic_fee_ratio": null,
+          "p_hit": 0.85,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.10574873227960248,
+              "fee_ratio_p50": 0.11290211989164256,
+              "fee_ratio_p90": 0.12050622636384575,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.8785
+            },
+            "mid": {
+              "fee_ratio_p10": 0.10639954755012006,
+              "fee_ratio_p50": 0.11358451013406395,
+              "fee_ratio_p90": 0.12122045442544836,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.85
+            },
+            "hi": {
+              "fee_ratio_p10": 0.10705842312341823,
+              "fee_ratio_p50": 0.11427519938851191,
+              "fee_ratio_p90": 0.12194319927834278,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.8225
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": [
+            {
+              "pace_multiplier": 1.2,
+              "rem_spend": 4144.788264826917,
+              "daily_spend_avg": 172.69951103445487,
+              "req_plat_roi": 9.261956079201937,
+              "exceeds_roi_cap": false
+            },
+            {
+              "pace_multiplier": 1.5,
+              "rem_spend": 5180.985331033646,
+              "daily_spend_avg": 215.87438879306856,
+              "req_plat_roi": 9.226245283260843,
+              "exceeds_roi_cap": false
+            }
+          ],
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 3453.9902206890974,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": -1.3877787807814457e-17,
+      "mbb_n_eff": 6.932181134836707,
+      "mbb_n_eff_np": 6.932181134836707,
+      "mbb_dof_scale": 1.1855378996374553,
+      "mbb_hist_level_length": 7,
+      "non_promo_days_used": 7,
+      "promo_days_used": 0,
+      "promo_multiplier_used": 1.15,
+      "promo_multiplier_source": "DEFAULT_CONFIG",
+      "wls_slope_raw": 1.5790997121031818,
+      "wls_slope_clipped": 1.5790997121031818,
+      "slope_max_cap": 7.480075640591272,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-10|rho=0.08": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-10",
+      "month_total_days": 31,
+      "remaining_days": 21,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26363.823924371412,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 10,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 3022.241443102961,
+        "effective_search_cap": 3022.241443102961,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 1505.8224699999998,
+      "obs_gmv": 11883.217418357479,
+      "obs_fee_ratio": 0.12671841446524149,
+      "target_fee_ratio": 0.08,
+      "paired_coverage_days": 10,
+      "obs_total_days": 10,
+      "obs_plat_roi": 8.52344705083329,
+      "obs_kappa": 0.9258593188692399,
+      "recent_subsidy_factor_s": 0.9041156077403523,
+      "recent_attr_share_a": 0.9765956990452055,
+      "status_quo": {
+        "rem_spend_plan": 3022.241443102961,
+        "fee_ratio_p10": 0.1144474167039732,
+        "fee_ratio_p50": 0.12093765889490725,
+        "fee_ratio_p90": 0.1277897734839379,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.0
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 1.0,
+      "p_hit_all_by_scenario": {
+        "lo": 1.0,
+        "mid": 1.0,
+        "hi": 1.0
+      },
+      "best_p_hit_all": 1.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 1114.8469714772234,
+      "guardrail": {
+        "high_spend_kappa": 0.9182201414305424,
+        "high_spend_plat_roi": 8.580352008882837,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": false,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.043641184560089995,
+          "fee_ratio_p50": 0.045951999314515324,
+          "fee_ratio_p90": 0.048373882286183445,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.04209781682760997,
+              "fee_ratio_p50": 0.0443705564131131,
+              "fee_ratio_p90": 0.04675734268914402,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.043641184560089995,
+              "fee_ratio_p50": 0.045951999314515324,
+              "fee_ratio_p90": 0.048373882286183445,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.04530202319950175,
+              "fee_ratio_p50": 0.047650339316461926,
+              "fee_ratio_p90": 0.050106201846919905,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "COLD_START_RISK_GT_5D"
+          ]
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 1205.2518227632866,
+          "recommended_rem_spend": 1143.2811684995365,
+          "daily_spend_avg": 54.44196040473984,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.07274010828555988,
+          "fee_ratio_p50": 0.07670385672965974,
+          "fee_ratio_p90": 0.08087059668397341,
+          "deterministic_fee_ratio": null,
+          "p_hit": 0.85,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.07120249981688562,
+              "fee_ratio_p50": 0.0751243715739429,
+              "fee_ratio_p90": 0.07925181342632116,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.929
+            },
+            "mid": {
+              "fee_ratio_p10": 0.07274010828555988,
+              "fee_ratio_p50": 0.07670385672965974,
+              "fee_ratio_p90": 0.08087059668397341,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.85
+            },
+            "hi": {
+              "fee_ratio_p10": 0.0743455913968894,
+              "fee_ratio_p50": 0.0783511854426977,
+              "fee_ratio_p90": 0.08255688881592968,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.6945
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": [
+            {
+              "pace_multiplier": 1.2,
+              "rem_spend": 3626.689731723553,
+              "daily_spend_avg": 172.6995110344549,
+              "req_plat_roi": 15.697183878938567,
+              "exceeds_roi_cap": false
+            },
+            {
+              "pace_multiplier": 1.5,
+              "rem_spend": 4533.362164654442,
+              "daily_spend_avg": 215.87438879306865,
+              "req_plat_roi": 15.280405741530448,
+              "exceeds_roi_cap": false
+            }
+          ],
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 3022.241443102961,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": 6.288372600415926e-18,
+      "mbb_n_eff": 9.80261384960029,
+      "mbb_n_eff_np": 6.932181134836706,
+      "mbb_dof_scale": 1.2004194900456904,
+      "mbb_hist_level_length": 7,
+      "non_promo_days_used": 7,
+      "promo_days_used": 3,
+      "promo_multiplier_used": 1.5646560053055283,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 1.7084896653782167,
+      "wls_slope_clipped": 1.7084896653782167,
+      "slope_max_cap": 7.477264130185302,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-10|rho=0.10": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-10",
+      "month_total_days": 31,
+      "remaining_days": 21,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26363.823924371412,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 10,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 3022.241443102961,
+        "effective_search_cap": 3022.241443102961,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 1505.8224699999998,
+      "obs_gmv": 11883.217418357479,
+      "obs_fee_ratio": 0.12671841446524149,
+      "target_fee_ratio": 0.1,
+      "paired_coverage_days": 10,
+      "obs_total_days": 10,
+      "obs_plat_roi": 8.52344705083329,
+      "obs_kappa": 0.9258593188692399,
+      "recent_subsidy_factor_s": 0.9041156077403523,
+      "recent_attr_share_a": 0.9765956990452055,
+      "status_quo": {
+        "rem_spend_plan": 3022.241443102961,
+        "fee_ratio_p10": 0.1144474167039732,
+        "fee_ratio_p50": 0.12093765889490725,
+        "fee_ratio_p90": 0.1277897734839379,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.0
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 1.0,
+      "p_hit_all_by_scenario": {
+        "lo": 1.0,
+        "mid": 1.0,
+        "hi": 1.0
+      },
+      "best_p_hit_all": 1.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 1770.014331846529,
+      "guardrail": {
+        "high_spend_kappa": 0.9182201414305424,
+        "high_spend_plat_roi": 8.580352008882837,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": false,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.043641184560089995,
+          "fee_ratio_p50": 0.045951999314515324,
+          "fee_ratio_p90": 0.048373882286183445,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.04209781682760997,
+              "fee_ratio_p50": 0.0443705564131131,
+              "fee_ratio_p90": 0.04675734268914402,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.043641184560089995,
+              "fee_ratio_p50": 0.045951999314515324,
+              "fee_ratio_p90": 0.048373882286183445,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.04530202319950175,
+              "fee_ratio_p50": 0.047650339316461926,
+              "fee_ratio_p90": 0.050106201846919905,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "COLD_START_RISK_GT_5D"
+          ]
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 2002.1817780558185,
+          "recommended_rem_spend": 1917.7568817524088,
+          "daily_spend_avg": 91.32175627392424,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.09077402797350986,
+          "fee_ratio_p50": 0.095807410820457,
+          "fee_ratio_p90": 0.10110842944536001,
+          "deterministic_fee_ratio": null,
+          "p_hit": 0.85,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.08967484642742271,
+              "fee_ratio_p50": 0.094676523065905,
+              "fee_ratio_p90": 0.0999474922747717,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.901
+            },
+            "mid": {
+              "fee_ratio_p10": 0.09077402797350986,
+              "fee_ratio_p50": 0.095807410820457,
+              "fee_ratio_p90": 0.10110842944536001,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.85
+            },
+            "hi": {
+              "fee_ratio_p10": 0.09190049015187624,
+              "fee_ratio_p50": 0.09696564153141474,
+              "fee_ratio_p90": 0.10229665322623265,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.7715
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": [
+            {
+              "pace_multiplier": 1.2,
+              "rem_spend": 3626.689731723553,
+              "daily_spend_avg": 172.6995110344549,
+              "req_plat_roi": 11.844061688645697,
+              "exceeds_roi_cap": false
+            },
+            {
+              "pace_multiplier": 1.5,
+              "rem_spend": 4533.362164654442,
+              "daily_spend_avg": 215.87438879306865,
+              "req_plat_roi": 11.653376261620236,
+              "exceeds_roi_cap": false
+            }
+          ],
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 3022.241443102961,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": 6.288372600415926e-18,
+      "mbb_n_eff": 9.80261384960029,
+      "mbb_n_eff_np": 6.932181134836706,
+      "mbb_dof_scale": 1.2004194900456904,
+      "mbb_hist_level_length": 7,
+      "non_promo_days_used": 7,
+      "promo_days_used": 3,
+      "promo_multiplier_used": 1.5646560053055283,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 1.7084896653782167,
+      "wls_slope_clipped": 1.7084896653782167,
+      "slope_max_cap": 7.477264130185302,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-10|rho=0.12": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-10",
+      "month_total_days": 31,
+      "remaining_days": 21,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26363.823924371412,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 10,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 3022.241443102961,
+        "effective_search_cap": 3022.241443102961,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 1505.8224699999998,
+      "obs_gmv": 11883.217418357479,
+      "obs_fee_ratio": 0.12671841446524149,
+      "target_fee_ratio": 0.12,
+      "paired_coverage_days": 10,
+      "obs_total_days": 10,
+      "obs_plat_roi": 8.52344705083329,
+      "obs_kappa": 0.9258593188692399,
+      "recent_subsidy_factor_s": 0.9041156077403523,
+      "recent_attr_share_a": 0.9765956990452055,
+      "status_quo": {
+        "rem_spend_plan": 3022.241443102961,
+        "fee_ratio_p10": 0.1144474167039732,
+        "fee_ratio_p50": 0.12093765889490725,
+        "fee_ratio_p90": 0.1277897734839379,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.43
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 1.0,
+      "p_hit_all_by_scenario": {
+        "lo": 1.0,
+        "mid": 1.0,
+        "hi": 1.0
+      },
+      "best_p_hit_all": 1.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 2425.181692215834,
+      "guardrail": {
+        "high_spend_kappa": 0.9182201414305424,
+        "high_spend_plat_roi": 8.580352008882837,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": false,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.043641184560089995,
+          "fee_ratio_p50": 0.045951999314515324,
+          "fee_ratio_p90": 0.048373882286183445,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.04209781682760997,
+              "fee_ratio_p50": 0.0443705564131131,
+              "fee_ratio_p90": 0.04675734268914402,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.043641184560089995,
+              "fee_ratio_p50": 0.045951999314515324,
+              "fee_ratio_p90": 0.048373882286183445,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.04530202319950175,
+              "fee_ratio_p50": 0.047650339316461926,
+              "fee_ratio_p90": 0.050106201846919905,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "COLD_START_RISK_GT_5D"
+          ]
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 2857.1989050682237,
+          "recommended_rem_spend": 2746.556534190075,
+          "daily_spend_avg": 130.7884063900036,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.10874810640460054,
+          "fee_ratio_p50": 0.11488213202053968,
+          "fee_ratio_p90": 0.12135434531685857,
+          "deterministic_fee_ratio": null,
+          "p_hit": 0.85,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.10842814125848199,
+              "fee_ratio_p50": 0.11455241860045033,
+              "fee_ratio_p90": 0.12101530849287459,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.863
+            },
+            "mid": {
+              "fee_ratio_p10": 0.10874810640460054,
+              "fee_ratio_p50": 0.11488213202053968,
+              "fee_ratio_p90": 0.12135434531685857,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.85
+            },
+            "hi": {
+              "fee_ratio_p10": 0.1090699655368802,
+              "fee_ratio_p50": 0.11521374893152028,
+              "fee_ratio_p90": 0.12169528717099504,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.8345
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": [
+            {
+              "pace_multiplier": 1.2,
+              "rem_spend": 3626.689731723553,
+              "daily_spend_avg": 172.6995110344549,
+              "req_plat_roi": 9.275313561783788,
+              "exceeds_roi_cap": false
+            },
+            {
+              "pace_multiplier": 1.5,
+              "rem_spend": 4533.362164654442,
+              "daily_spend_avg": 215.87438879306865,
+              "req_plat_roi": 9.23535660834676,
+              "exceeds_roi_cap": false
+            }
+          ],
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 3022.241443102961,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": 6.288372600415926e-18,
+      "mbb_n_eff": 9.80261384960029,
+      "mbb_n_eff_np": 6.932181134836706,
+      "mbb_dof_scale": 1.2004194900456904,
+      "mbb_hist_level_length": 7,
+      "non_promo_days_used": 7,
+      "promo_days_used": 3,
+      "promo_multiplier_used": 1.5646560053055283,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 1.7084896653782167,
+      "wls_slope_clipped": 1.7084896653782167,
+      "slope_max_cap": 7.477264130185302,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-14|rho=0.08": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-14",
+      "month_total_days": 31,
+      "remaining_days": 17,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26363.823924371412,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 14,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 2311.0372775108212,
+        "effective_search_cap": 2311.0372775108212,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 2349.4559489999997,
+      "obs_gmv": 19316.80178016673,
+      "obs_fee_ratio": 0.12162758492517495,
+      "target_fee_ratio": 0.08,
+      "paired_coverage_days": 14,
+      "obs_total_days": 14,
+      "obs_plat_roi": 8.988702381071969,
+      "obs_kappa": 0.9146836489472416,
+      "recent_subsidy_factor_s": 0.8918985616302335,
+      "recent_attr_share_a": 0.975247886627837,
+      "status_quo": {
+        "rem_spend_plan": 2311.0372775108212,
+        "fee_ratio_p10": 0.12136273724665954,
+        "fee_ratio_p50": 0.12644338914725006,
+        "fee_ratio_p90": 0.13169989641903862,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.0
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 1.0,
+      "p_hit_all_by_scenario": {
+        "lo": 1.0,
+        "mid": 1.0,
+        "hi": 0.9945
+      },
+      "best_p_hit_all": 1.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 242.41272729818184,
+      "guardrail": {
+        "high_spend_kappa": 0.9046301770327975,
+        "high_spend_plat_roi": 9.10516479713361,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": false,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.07008629340947713,
+          "fee_ratio_p50": 0.07257277256227643,
+          "fee_ratio_p90": 0.07511343587939208,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.0676256431726083,
+              "fee_ratio_p50": 0.07014362982119166,
+              "fee_ratio_p90": 0.0727253279606636,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.07008629340947713,
+              "fee_ratio_p50": 0.07257277256227643,
+              "fee_ratio_p90": 0.07511343587939208,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.07273277347048737,
+              "fee_ratio_p50": 0.07517619808152566,
+              "fee_ratio_p90": 0.07766370714336393,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.9945
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "COLD_START_RISK_GT_5D"
+          ]
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 241.39604403192342,
+          "recommended_rem_spend": 197.66828168832185,
+          "daily_spend_avg": 11.62754598166599,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.07504864070524096,
+          "fee_ratio_p50": 0.07775729492406752,
+          "fee_ratio_p90": 0.08052829805409634,
+          "deterministic_fee_ratio": null,
+          "p_hit": 0.85,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.07266064774887067,
+              "fee_ratio_p50": 0.07539749751552466,
+              "fee_ratio_p90": 0.07820596453982963,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.983
+            },
+            "mid": {
+              "fee_ratio_p10": 0.07504864070524096,
+              "fee_ratio_p50": 0.07775729492406752,
+              "fee_ratio_p90": 0.08052829805409634,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.85
+            },
+            "hi": {
+              "fee_ratio_p10": 0.07759893037224441,
+              "fee_ratio_p50": 0.08026957916637074,
+              "fee_ratio_p90": 0.08299277639971274,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.4465
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": [
+            {
+              "pace_multiplier": 1.2,
+              "rem_spend": 2773.2447330129853,
+              "daily_spend_avg": 163.1320431184109,
+              "req_plat_roi": 17.824320050720978,
+              "exceeds_roi_cap": false
+            },
+            {
+              "pace_multiplier": 1.5,
+              "rem_spend": 3466.555916266232,
+              "daily_spend_avg": 203.91505389801364,
+              "req_plat_roi": 17.02301629256842,
+              "exceeds_roi_cap": false
+            }
+          ],
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 2311.0372775108212,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": -3.469446951953614e-18,
+      "mbb_n_eff": 13.467904186645367,
+      "mbb_n_eff_np": 7.655885542654725,
+      "mbb_dof_scale": 1.1342796476130954,
+      "mbb_hist_level_length": 8,
+      "non_promo_days_used": 8,
+      "promo_days_used": 6,
+      "promo_multiplier_used": 1.4044337652409686,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 2.443869204937723,
+      "wls_slope_clipped": 2.443869204937723,
+      "slope_max_cap": 7.64745971655436,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-14|rho=0.10": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-14",
+      "month_total_days": 31,
+      "remaining_days": 17,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26363.823924371412,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 14,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 2311.0372775108212,
+        "effective_search_cap": 2311.0372775108212,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 2349.4559489999997,
+      "obs_gmv": 19316.80178016673,
+      "obs_fee_ratio": 0.12162758492517495,
+      "target_fee_ratio": 0.1,
+      "paired_coverage_days": 14,
+      "obs_total_days": 14,
+      "obs_plat_roi": 8.988702381071969,
+      "obs_kappa": 0.9146836489472416,
+      "recent_subsidy_factor_s": 0.8918985616302335,
+      "recent_attr_share_a": 0.975247886627837,
+      "status_quo": {
+        "rem_spend_plan": 2311.0372775108212,
+        "fee_ratio_p10": 0.12136273724665954,
+        "fee_ratio_p50": 0.12644338914725006,
+        "fee_ratio_p90": 0.13169989641903862,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.0
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 1.0,
+      "p_hit_all_by_scenario": {
+        "lo": 1.0,
+        "mid": 1.0,
+        "hi": 1.0
+      },
+      "best_p_hit_all": 1.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 890.3798963727272,
+      "guardrail": {
+        "high_spend_kappa": 0.9046301770327975,
+        "high_spend_plat_roi": 9.10516479713361,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": false,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.07008629340947713,
+          "fee_ratio_p50": 0.07257277256227643,
+          "fee_ratio_p90": 0.07511343587939208,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.0676256431726083,
+              "fee_ratio_p50": 0.07014362982119166,
+              "fee_ratio_p90": 0.0727253279606636,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.07008629340947713,
+              "fee_ratio_p50": 0.07257277256227643,
+              "fee_ratio_p90": 0.07511343587939208,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.07273277347048737,
+              "fee_ratio_p50": 0.07517619808152566,
+              "fee_ratio_p90": 0.07766370714336393,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "COLD_START_RISK_GT_5D"
+          ]
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 1038.5799025410568,
+          "recommended_rem_spend": 974.9801742610032,
+          "daily_spend_avg": 57.351774956529596,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.09343371132614406,
+          "fee_ratio_p50": 0.09701926236897103,
+          "fee_ratio_p90": 0.10070373774641429,
+          "deterministic_fee_ratio": null,
+          "p_hit": 0.85,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.09161795747393835,
+              "fee_ratio_p50": 0.09521816885878306,
+              "fee_ratio_p90": 0.09892436523148981,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.9465
+            },
+            "mid": {
+              "fee_ratio_p10": 0.09343371132614406,
+              "fee_ratio_p50": 0.09701926236897103,
+              "fee_ratio_p90": 0.10070373774641429,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.85
+            },
+            "hi": {
+              "fee_ratio_p10": 0.09532289237543559,
+              "fee_ratio_p50": 0.09888980651919277,
+              "fee_ratio_p90": 0.10254829461035314,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.6555
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": [
+            {
+              "pace_multiplier": 1.2,
+              "rem_spend": 2773.2447330129853,
+              "daily_spend_avg": 163.1320431184109,
+              "req_plat_roi": 12.719508412881561,
+              "exceeds_roi_cap": false
+            },
+            {
+              "pace_multiplier": 1.5,
+              "rem_spend": 3466.555916266232,
+              "daily_spend_avg": 203.91505389801364,
+              "req_plat_roi": 12.386454931898562,
+              "exceeds_roi_cap": false
+            }
+          ],
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 2311.0372775108212,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": -3.469446951953614e-18,
+      "mbb_n_eff": 13.467904186645367,
+      "mbb_n_eff_np": 7.655885542654725,
+      "mbb_dof_scale": 1.1342796476130954,
+      "mbb_hist_level_length": 8,
+      "non_promo_days_used": 8,
+      "promo_days_used": 6,
+      "promo_multiplier_used": 1.4044337652409686,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 2.443869204937723,
+      "wls_slope_clipped": 2.443869204937723,
+      "slope_max_cap": 7.64745971655436,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-14|rho=0.12": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-14",
+      "month_total_days": 31,
+      "remaining_days": 17,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26363.823924371412,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 14,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 2311.0372775108212,
+        "effective_search_cap": 2311.0372775108212,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 2349.4559489999997,
+      "obs_gmv": 19316.80178016673,
+      "obs_fee_ratio": 0.12162758492517495,
+      "target_fee_ratio": 0.12,
+      "paired_coverage_days": 14,
+      "obs_total_days": 14,
+      "obs_plat_roi": 8.988702381071969,
+      "obs_kappa": 0.9146836489472416,
+      "recent_subsidy_factor_s": 0.8918985616302335,
+      "recent_attr_share_a": 0.975247886627837,
+      "status_quo": {
+        "rem_spend_plan": 2311.0372775108212,
+        "fee_ratio_p10": 0.12136273724665954,
+        "fee_ratio_p50": 0.12644338914725006,
+        "fee_ratio_p90": 0.13169989641903862,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.0465
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 1.0,
+      "p_hit_all_by_scenario": {
+        "lo": 1.0,
+        "mid": 1.0,
+        "hi": 1.0
+      },
+      "best_p_hit_all": 1.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 1538.3470654472726,
+      "guardrail": {
+        "high_spend_kappa": 0.9046301770327975,
+        "high_spend_plat_roi": 9.10516479713361,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": false,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.07008629340947713,
+          "fee_ratio_p50": 0.07257277256227643,
+          "fee_ratio_p90": 0.07511343587939208,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.0676256431726083,
+              "fee_ratio_p50": 0.07014362982119166,
+              "fee_ratio_p90": 0.0727253279606636,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.07008629340947713,
+              "fee_ratio_p50": 0.07257277256227643,
+              "fee_ratio_p90": 0.07511343587939208,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.07273277347048737,
+              "fee_ratio_p50": 0.07517619808152566,
+              "fee_ratio_p90": 0.07766370714336393,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "COLD_START_RISK_GT_5D"
+          ]
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 1912.9098446948635,
+          "recommended_rem_spend": 1824.0783625490476,
+          "daily_spend_avg": 107.2987272087675,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.11167156943234129,
+          "fee_ratio_p50": 0.11621106258530181,
+          "fee_ratio_p90": 0.12089656836761833,
+          "deterministic_fee_ratio": null,
+          "p_hit": 0.85,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.11090885334108717,
+              "fee_ratio_p50": 0.11545163332475655,
+              "fee_ratio_p90": 0.12014336356484702,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.8925
+            },
+            "mid": {
+              "fee_ratio_p10": 0.11167156943234129,
+              "fee_ratio_p50": 0.11621106258530181,
+              "fee_ratio_p90": 0.12089656836761833,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.85
+            },
+            "hi": {
+              "fee_ratio_p10": 0.1124448485056558,
+              "fee_ratio_p50": 0.1169805488991075,
+              "fee_ratio_p90": 0.12165927675899559,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.7965
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": [
+            {
+              "pace_multiplier": 1.2,
+              "rem_spend": 2773.2447330129853,
+              "daily_spend_avg": 163.1320431184109,
+              "req_plat_roi": 9.316300654321955,
+              "exceeds_roi_cap": false
+            },
+            {
+              "pace_multiplier": 1.5,
+              "rem_spend": 3466.555916266232,
+              "daily_spend_avg": 203.91505389801364,
+              "req_plat_roi": 9.295414024785321,
+              "exceeds_roi_cap": false
+            }
+          ],
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 2311.0372775108212,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": -3.469446951953614e-18,
+      "mbb_n_eff": 13.467904186645367,
+      "mbb_n_eff_np": 7.655885542654725,
+      "mbb_dof_scale": 1.1342796476130954,
+      "mbb_hist_level_length": 8,
+      "non_promo_days_used": 8,
+      "promo_days_used": 6,
+      "promo_multiplier_used": 1.4044337652409686,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 2.443869204937723,
+      "wls_slope_clipped": 2.443869204937723,
+      "slope_max_cap": 7.64745971655436,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-18|rho=0.08": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-18",
+      "month_total_days": 31,
+      "remaining_days": 13,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26360.031483446735,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 18,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 1696.7999600666326,
+        "effective_search_cap": 1696.7999600666326,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 2842.89779,
+      "obs_gmv": 24440.55015079443,
+      "obs_fee_ratio": 0.1163188951336921,
+      "target_fee_ratio": 0.08,
+      "paired_coverage_days": 18,
+      "obs_total_days": 18,
+      "obs_plat_roi": 9.32215457840994,
+      "obs_kappa": 0.9222176538780332,
+      "recent_subsidy_factor_s": 0.8919579364499891,
+      "recent_attr_share_a": 0.9671200668098777,
+      "status_quo": {
+        "rem_spend_plan": 1696.7999600666326,
+        "fee_ratio_p10": 0.10658338369686339,
+        "fee_ratio_p50": 0.11264494564693141,
+        "fee_ratio_p90": 0.11855728127084793,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.0
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 0.9865,
+      "p_hit_all_by_scenario": {
+        "lo": 0.993,
+        "mid": 0.9865,
+        "hi": 0.9765
+      },
+      "best_p_hit_all": 0.993,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 239.65477008474318,
+      "guardrail": {
+        "high_spend_kappa": 0.9030444688316133,
+        "high_spend_plat_roi": 9.43763649642838,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": false,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.0701416980069965,
+          "fee_ratio_p50": 0.07384308078931669,
+          "fee_ratio_p90": 0.07742576937416189,
+          "deterministic_fee_ratio": null,
+          "p_hit": 0.9865,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.06926072928105201,
+              "fee_ratio_p50": 0.07298910489179855,
+              "fee_ratio_p90": 0.07660508472919106,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.993
+            },
+            "mid": {
+              "fee_ratio_p10": 0.0701416980069965,
+              "fee_ratio_p50": 0.07384308078931669,
+              "fee_ratio_p90": 0.07742576937416189,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.9865
+            },
+            "hi": {
+              "fee_ratio_p10": 0.07104536660467775,
+              "fee_ratio_p50": 0.07471727637306613,
+              "fee_ratio_p90": 0.07826422874023724,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.9765
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "COLD_START_RISK_GT_5D"
+          ]
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 187.91752105184042,
+          "recommended_rem_spend": 129.3555612315451,
+          "daily_spend_avg": 9.95042778704193,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.07304989710617729,
+          "fee_ratio_p50": 0.07692857065904332,
+          "fee_ratio_p90": 0.0806851542664161,
+          "deterministic_fee_ratio": null,
+          "p_hit": 0.85,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.07220477472832998,
+              "fee_ratio_p50": 0.07610890297496484,
+              "fee_ratio_p90": 0.07989703059281808,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.9065
+            },
+            "mid": {
+              "fee_ratio_p10": 0.07304989710617729,
+              "fee_ratio_p50": 0.07692857065904332,
+              "fee_ratio_p90": 0.0806851542664161,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.85
+            },
+            "hi": {
+              "fee_ratio_p10": 0.07391503728990888,
+              "fee_ratio_p50": 0.07776608565192022,
+              "fee_ratio_p90": 0.08148898132791974,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.7665
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": [
+            {
+              "pace_multiplier": 1.2,
+              "rem_spend": 2036.159952079959,
+              "daily_spend_avg": 156.62768862153533,
+              "req_plat_roi": 19.876443839831495,
+              "exceeds_roi_cap": false
+            },
+            {
+              "pace_multiplier": 1.5,
+              "rem_spend": 2545.199940099949,
+              "daily_spend_avg": 195.78461077691915,
+              "req_plat_roi": 18.669568019717673,
+              "exceeds_roi_cap": false
+            }
+          ],
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 1696.7999600666326,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": -6.938893903907228e-18,
+      "mbb_n_eff": 16.899703466631884,
+      "mbb_n_eff_np": 10.953104963645087,
+      "mbb_dof_scale": 1.1026476964764451,
+      "mbb_hist_level_length": 11,
+      "non_promo_days_used": 12,
+      "promo_days_used": 6,
+      "promo_multiplier_used": 1.3793759933291638,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 1.3203789702791913,
+      "wls_slope_clipped": 1.3203789702791913,
+      "slope_max_cap": 9.298300381120294,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-18|rho=0.10": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-18",
+      "month_total_days": 31,
+      "remaining_days": 13,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26360.031483446735,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 18,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 1696.7999600666326,
+        "effective_search_cap": 1696.7999600666326,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 2842.89779,
+      "obs_gmv": 24440.55015079443,
+      "obs_fee_ratio": 0.1163188951336921,
+      "target_fee_ratio": 0.1,
+      "paired_coverage_days": 18,
+      "obs_total_days": 18,
+      "obs_plat_roi": 9.32215457840994,
+      "obs_kappa": 0.9222176538780332,
+      "recent_subsidy_factor_s": 0.8919579364499891,
+      "recent_attr_share_a": 0.9671200668098777,
+      "status_quo": {
+        "rem_spend_plan": 1696.7999600666326,
+        "fee_ratio_p10": 0.10658338369686339,
+        "fee_ratio_p50": 0.11264494564693141,
+        "fee_ratio_p90": 0.11855728127084793,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.004
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 1.0,
+      "p_hit_all_by_scenario": {
+        "lo": 1.0,
+        "mid": 1.0,
+        "hi": 1.0
+      },
+      "best_p_hit_all": 1.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 1010.2929101059294,
+      "guardrail": {
+        "high_spend_kappa": 0.9030444688316133,
+        "high_spend_plat_roi": 9.43763649642838,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": false,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.0701416980069965,
+          "fee_ratio_p50": 0.07384308078931669,
+          "fee_ratio_p90": 0.07742576937416189,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.06926072928105201,
+              "fee_ratio_p50": 0.07298910489179855,
+              "fee_ratio_p90": 0.07660508472919106,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.0701416980069965,
+              "fee_ratio_p50": 0.07384308078931669,
+              "fee_ratio_p90": 0.07742576937416189,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.07104536660467775,
+              "fee_ratio_p50": 0.07471727637306613,
+              "fee_ratio_p90": 0.07826422874023724,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "COLD_START_RISK_GT_5D"
+          ]
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 1029.9300460962672,
+          "recommended_rem_spend": 950.5022730194901,
+          "daily_spend_avg": 73.1155594630377,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.0909995141024566,
+          "fee_ratio_p50": 0.09601483364313174,
+          "fee_ratio_p90": 0.10089063725111382,
+          "deterministic_fee_ratio": null,
+          "p_hit": 0.85,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.09050720999866695,
+              "fee_ratio_p50": 0.09553576676592518,
+              "fee_ratio_p90": 0.10042851684722962,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.8765
+            },
+            "mid": {
+              "fee_ratio_p10": 0.0909995141024566,
+              "fee_ratio_p50": 0.09601483364313174,
+              "fee_ratio_p90": 0.10089063725111382,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.85
+            },
+            "hi": {
+              "fee_ratio_p10": 0.09149720316618065,
+              "fee_ratio_p50": 0.09649872932407758,
+              "fee_ratio_p90": 0.10135703019608526,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.8025
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": [
+            {
+              "pace_multiplier": 1.2,
+              "rem_spend": 2036.159952079959,
+              "daily_spend_avg": 156.62768862153533,
+              "req_plat_roi": 13.242757418145304,
+              "exceeds_roi_cap": false
+            },
+            {
+              "pace_multiplier": 1.5,
+              "rem_spend": 2545.199940099949,
+              "daily_spend_avg": 195.78461077691915,
+              "req_plat_roi": 12.808936292798226,
+              "exceeds_roi_cap": false
+            }
+          ],
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 1696.7999600666326,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": -6.938893903907228e-18,
+      "mbb_n_eff": 16.899703466631884,
+      "mbb_n_eff_np": 10.953104963645087,
+      "mbb_dof_scale": 1.1026476964764451,
+      "mbb_hist_level_length": 11,
+      "non_promo_days_used": 12,
+      "promo_days_used": 6,
+      "promo_multiplier_used": 1.3793759933291638,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 1.3203789702791913,
+      "wls_slope_clipped": 1.3203789702791913,
+      "slope_max_cap": 9.298300381120294,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-18|rho=0.12": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-18",
+      "month_total_days": 31,
+      "remaining_days": 13,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26360.031483446735,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 18,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 1696.7999600666326,
+        "effective_search_cap": 1696.7999600666326,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 2842.89779,
+      "obs_gmv": 24440.55015079443,
+      "obs_fee_ratio": 0.1163188951336921,
+      "target_fee_ratio": 0.12,
+      "paired_coverage_days": 18,
+      "obs_total_days": 18,
+      "obs_plat_roi": 9.32215457840994,
+      "obs_kappa": 0.9222176538780332,
+      "recent_subsidy_factor_s": 0.8919579364499891,
+      "recent_attr_share_a": 0.9671200668098777,
+      "status_quo": {
+        "rem_spend_plan": 1696.7999600666326,
+        "fee_ratio_p10": 0.10658338369686339,
+        "fee_ratio_p50": 0.11264494564693141,
+        "fee_ratio_p90": 0.11855728127084793,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.9485
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 1.0,
+      "p_hit_all_by_scenario": {
+        "lo": 1.0,
+        "mid": 1.0,
+        "hi": 1.0
+      },
+      "best_p_hit_all": 1.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 1780.9310501271148,
+      "guardrail": {
+        "high_spend_kappa": 0.9030444688316133,
+        "high_spend_plat_roi": 9.43763649642838,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": true,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.0701416980069965,
+          "fee_ratio_p50": 0.07384308078931669,
+          "fee_ratio_p90": 0.07742576937416189,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.06926072928105201,
+              "fee_ratio_p50": 0.07298910489179855,
+              "fee_ratio_p90": 0.07660508472919106,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.0701416980069965,
+              "fee_ratio_p50": 0.07384308078931669,
+              "fee_ratio_p90": 0.07742576937416189,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.07104536660467775,
+              "fee_ratio_p50": 0.07471727637306613,
+              "fee_ratio_p90": 0.07826422874023724,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "COLD_START_RISK_GT_5D"
+          ]
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 1696.7999600666326,
+          "recommended_rem_spend": 848.3999800333163,
+          "daily_spend_avg": 65.26153692563972,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.08881456535178055,
+          "fee_ratio_p50": 0.09368761647123927,
+          "fee_ratio_p90": 0.09842293145653594,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.08826713039208671,
+              "fee_ratio_p50": 0.09315511741095117,
+              "fee_ratio_p90": 0.09790947176639563,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.08881456535178055,
+              "fee_ratio_p50": 0.09368761647123927,
+              "fee_ratio_p90": 0.09842293145653594,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.08936883309934364,
+              "fee_ratio_p50": 0.09422623833944664,
+              "fee_ratio_p90": 0.0989418049382322,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": null,
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 1696.7999600666326,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": -6.938893903907228e-18,
+      "mbb_n_eff": 16.899703466631884,
+      "mbb_n_eff_np": 10.953104963645087,
+      "mbb_dof_scale": 1.1026476964764451,
+      "mbb_hist_level_length": 11,
+      "non_promo_days_used": 12,
+      "promo_days_used": 6,
+      "promo_multiplier_used": 1.3793759933291638,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 1.3203789702791913,
+      "wls_slope_clipped": 1.3203789702791913,
+      "slope_max_cap": 9.298300381120294,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-20|rho=0.08": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-20",
+      "month_total_days": 31,
+      "remaining_days": 11,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26360.031483446735,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 20,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 1457.443207599244,
+        "effective_search_cap": 1457.443207599244,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 3122.7899159999997,
+      "obs_gmv": 27234.741904618888,
+      "obs_fee_ratio": 0.11466199778711282,
+      "target_fee_ratio": 0.08,
+      "paired_coverage_days": 20,
+      "obs_total_days": 20,
+      "obs_plat_roi": 9.462093271662788,
+      "obs_kappa": 0.9217078173404905,
+      "recent_subsidy_factor_s": 0.8923453331677492,
+      "recent_attr_share_a": 0.9681416622522944,
+      "status_quo": {
+        "rem_spend_plan": 1457.443207599244,
+        "fee_ratio_p10": 0.10944129713389403,
+        "fee_ratio_p50": 0.11420936560167516,
+        "fee_ratio_p90": 0.11864025138902132,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.0
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "BORDERLINE",
+      "active_threshold_theta": 0.3,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 0.404,
+      "p_hit_all_by_scenario": {
+        "lo": 0.523,
+        "mid": 0.404,
+        "hi": 0.287
+      },
+      "best_p_hit_all": 0.523,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "C2",
+        "hi": "C2"
+      },
+      "stop_headroom_delta0_mid": -19.35281097467896,
+      "guardrail": {
+        "high_spend_kappa": 0.9048589523897544,
+        "high_spend_plat_roi": 9.600285205667435,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "BORDERLINE_SENSITIVE_OR_APPROVAL_NEEDED"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": false,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.07740529629406362,
+          "fee_ratio_p50": 0.08053331934107619,
+          "fee_ratio_p90": 0.08342322377560323,
+          "deterministic_fee_ratio": null,
+          "p_hit": 0.404,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.07668880475206356,
+              "fee_ratio_p50": 0.079849929208613,
+              "fee_ratio_p90": 0.08277478831531061,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.523
+            },
+            "mid": {
+              "fee_ratio_p10": 0.07740529629406362,
+              "fee_ratio_p50": 0.08053331934107619,
+              "fee_ratio_p90": 0.08342322377560323,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.404
+            },
+            "hi": {
+              "fee_ratio_p10": 0.0781353022364586,
+              "fee_ratio_p50": 0.0812285079449387,
+              "fee_ratio_p90": 0.0840818987883025,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.287
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "COLD_START_RISK_GT_5D"
+          ]
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 26.825791641100846,
+          "recommended_rem_spend": 26.825791614275055,
+          "daily_spend_avg": 2.4387083285704594,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.07801656875707093,
+          "fee_ratio_p50": 0.0811739786378887,
+          "fee_ratio_p90": 0.08409135677278519,
+          "deterministic_fee_ratio": null,
+          "p_hit": 0.3,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.07730807311408346,
+              "fee_ratio_p50": 0.08049814725638321,
+              "fee_ratio_p90": 0.08345003401007525,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.4115
+            },
+            "mid": {
+              "fee_ratio_p10": 0.07801656875707093,
+              "fee_ratio_p50": 0.0811739786378887,
+              "fee_ratio_p90": 0.08409135677278519,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.3
+            },
+            "hi": {
+              "fee_ratio_p10": 0.07873817063622236,
+              "fee_ratio_p50": 0.08186125413878867,
+              "fee_ratio_p90": 0.08474261314949791,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.2095
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": [
+            {
+              "pace_multiplier": 1.2,
+              "rem_spend": 1748.9318491190927,
+              "daily_spend_avg": 158.99380446537205,
+              "req_plat_roi": 21.270774585326482,
+              "exceeds_roi_cap": true
+            },
+            {
+              "pace_multiplier": 1.5,
+              "rem_spend": 2186.164811398866,
+              "daily_spend_avg": 198.74225558171509,
+              "req_plat_roi": 19.77948120971738,
+              "exceeds_roi_cap": false
+            }
+          ],
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 1457.443207599244,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": 0.0,
+      "mbb_n_eff": 18.515360892168967,
+      "mbb_n_eff_np": 12.640572673239326,
+      "mbb_dof_scale": 1.0924086989995332,
+      "mbb_hist_level_length": 13,
+      "non_promo_days_used": 14,
+      "promo_days_used": 6,
+      "promo_multiplier_used": 1.384333179524529,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 1.1716567110211258,
+      "wls_slope_clipped": 1.1716567110211258,
+      "slope_max_cap": 9.086923225180762,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-20|rho=0.10": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-20",
+      "month_total_days": 31,
+      "remaining_days": 11,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26360.031483446735,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 20,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 1457.443207599244,
+        "effective_search_cap": 1457.443207599244,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 3122.7899159999997,
+      "obs_gmv": 27234.741904618888,
+      "obs_fee_ratio": 0.11466199778711282,
+      "target_fee_ratio": 0.1,
+      "paired_coverage_days": 20,
+      "obs_total_days": 20,
+      "obs_plat_roi": 9.462093271662788,
+      "obs_kappa": 0.9217078173404905,
+      "recent_subsidy_factor_s": 0.8923453331677492,
+      "recent_attr_share_a": 0.9681416622522944,
+      "status_quo": {
+        "rem_spend_plan": 1457.443207599244,
+        "fee_ratio_p10": 0.10944129713389403,
+        "fee_ratio_p50": 0.11420936560167516,
+        "fee_ratio_p90": 0.11864025138902132,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.0
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 1.0,
+      "p_hit_all_by_scenario": {
+        "lo": 1.0,
+        "mid": 1.0,
+        "hi": 1.0
+      },
+      "best_p_hit_all": 1.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 756.5064652816513,
+      "guardrail": {
+        "high_spend_kappa": 0.9048589523897544,
+        "high_spend_plat_roi": 9.600285205667435,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": false,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.07740529629406362,
+          "fee_ratio_p50": 0.08053331934107619,
+          "fee_ratio_p90": 0.08342322377560323,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.07668880475206356,
+              "fee_ratio_p50": 0.079849929208613,
+              "fee_ratio_p90": 0.08277478831531061,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.07740529629406362,
+              "fee_ratio_p50": 0.08053331934107619,
+              "fee_ratio_p90": 0.08342322377560323,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.0781353022364586,
+              "fee_ratio_p50": 0.0812285079449387,
+              "fee_ratio_p90": 0.0840818987883025,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "COLD_START_RISK_GT_5D"
+          ]
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 758.1896672110939,
+          "recommended_rem_spend": 699.9664306107666,
+          "daily_spend_avg": 63.63331187370605,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.09308480258091542,
+          "fee_ratio_p50": 0.09699002888068314,
+          "fee_ratio_p90": 0.10060827730935483,
+          "deterministic_fee_ratio": null,
+          "p_hit": 0.85,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.09264288314933933,
+              "fee_ratio_p50": 0.09656743792448652,
+              "fee_ratio_p90": 0.10020634356419747,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.885
+            },
+            "mid": {
+              "fee_ratio_p10": 0.09308480258091542,
+              "fee_ratio_p50": 0.09699002888068314,
+              "fee_ratio_p90": 0.10060827730935483,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.85
+            },
+            "hi": {
+              "fee_ratio_p10": 0.09353095825419994,
+              "fee_ratio_p50": 0.0974163347133819,
+              "fee_ratio_p90": 0.1010134484011606,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.8075
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": [
+            {
+              "pace_multiplier": 1.2,
+              "rem_spend": 1748.9318491190927,
+              "daily_spend_avg": 158.99380446537205,
+              "req_plat_roi": 13.574709863134943,
+              "exceeds_roi_cap": false
+            },
+            {
+              "pace_multiplier": 1.5,
+              "rem_spend": 2186.164811398866,
+              "daily_spend_avg": 198.74225558171509,
+              "req_plat_roi": 13.070057123672916,
+              "exceeds_roi_cap": false
+            }
+          ],
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 1457.443207599244,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": 0.0,
+      "mbb_n_eff": 18.515360892168967,
+      "mbb_n_eff_np": 12.640572673239326,
+      "mbb_dof_scale": 1.0924086989995332,
+      "mbb_hist_level_length": 13,
+      "non_promo_days_used": 14,
+      "promo_days_used": 6,
+      "promo_multiplier_used": 1.384333179524529,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 1.1716567110211258,
+      "wls_slope_clipped": 1.1716567110211258,
+      "slope_max_cap": 9.086923225180762,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-20|rho=0.12": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-20",
+      "month_total_days": 31,
+      "remaining_days": 11,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26360.031483446735,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 20,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 1457.443207599244,
+        "effective_search_cap": 1457.443207599244,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 3122.7899159999997,
+      "obs_gmv": 27234.741904618888,
+      "obs_fee_ratio": 0.11466199778711282,
+      "target_fee_ratio": 0.12,
+      "paired_coverage_days": 20,
+      "obs_total_days": 20,
+      "obs_plat_roi": 9.462093271662788,
+      "obs_kappa": 0.9217078173404905,
+      "recent_subsidy_factor_s": 0.8923453331677492,
+      "recent_attr_share_a": 0.9681416622522944,
+      "status_quo": {
+        "rem_spend_plan": 1457.443207599244,
+        "fee_ratio_p10": 0.10944129713389403,
+        "fee_ratio_p50": 0.11420936560167516,
+        "fee_ratio_p90": 0.11864025138902132,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.9565
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 1.0,
+      "p_hit_all_by_scenario": {
+        "lo": 1.0,
+        "mid": 1.0,
+        "hi": 1.0
+      },
+      "best_p_hit_all": 1.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 1532.3657415379812,
+      "guardrail": {
+        "high_spend_kappa": 0.9048589523897544,
+        "high_spend_plat_roi": 9.600285205667435,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": true,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.07740529629406362,
+          "fee_ratio_p50": 0.08053331934107619,
+          "fee_ratio_p90": 0.08342322377560323,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.07668880475206356,
+              "fee_ratio_p50": 0.079849929208613,
+              "fee_ratio_p90": 0.08277478831531061,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.07740529629406362,
+              "fee_ratio_p50": 0.08053331934107619,
+              "fee_ratio_p90": 0.08342322377560323,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.0781353022364586,
+              "fee_ratio_p50": 0.0812285079449387,
+              "fee_ratio_p90": 0.0840818987883025,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "COLD_START_RISK_GT_5D"
+          ]
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 1457.443207599244,
+          "recommended_rem_spend": 728.721603799622,
+          "daily_spend_avg": 66.24741852723837,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.09371711389708046,
+          "fee_ratio_p50": 0.09765470629960521,
+          "fee_ratio_p90": 0.10130336264256773,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.09328931387992045,
+              "fee_ratio_p50": 0.09724557456726715,
+              "fee_ratio_p90": 0.10091419260877975,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.09371711389708046,
+              "fee_ratio_p50": 0.09765470629960521,
+              "fee_ratio_p90": 0.10130336264256773,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.09414885554403075,
+              "fee_ratio_p50": 0.09806729517616788,
+              "fee_ratio_p90": 0.10169554592244336,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": null,
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 1457.443207599244,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": 0.0,
+      "mbb_n_eff": 18.515360892168967,
+      "mbb_n_eff_np": 12.640572673239326,
+      "mbb_dof_scale": 1.0924086989995332,
+      "mbb_hist_level_length": 13,
+      "non_promo_days_used": 14,
+      "promo_days_used": 6,
+      "promo_multiplier_used": 1.384333179524529,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 1.1716567110211258,
+      "wls_slope_clipped": 1.1716567110211258,
+      "slope_max_cap": 9.086923225180762,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-21|rho=0.08": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-21",
+      "month_total_days": 31,
+      "remaining_days": 10,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26358.240354388076,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 21,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 1204.5479771382643,
+        "effective_search_cap": 1204.5479771382643,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 3137.265196,
+      "obs_gmv": 28011.28899721048,
+      "obs_fee_ratio": 0.11200002957066439,
+      "target_fee_ratio": 0.08,
+      "paired_coverage_days": 21,
+      "obs_total_days": 21,
+      "obs_plat_roi": 9.530339428468258,
+      "obs_kappa": 0.9368574055763523,
+      "recent_subsidy_factor_s": 0.8925541998088553,
+      "recent_attr_share_a": 0.9527501150387347,
+      "status_quo": {
+        "rem_spend_plan": 1204.5479771382643,
+        "fee_ratio_p10": 0.10662076890868427,
+        "fee_ratio_p50": 0.11074640932442803,
+        "fee_ratio_p90": 0.11461347439480277,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.0
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "INFEASIBLE",
+      "active_threshold_theta": null,
+      "active_scenario": null,
+      "p_hit_soft_base": 0.004,
+      "p_hit_all_by_scenario": {
+        "lo": 0.024,
+        "mid": 0.004,
+        "hi": 0.0
+      },
+      "best_p_hit_all": 0.024,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "C2",
+        "mid": "C2",
+        "hi": "C2"
+      },
+      "stop_headroom_delta0_mid": -210.32929242683895,
+      "guardrail": {
+        "high_spend_kappa": 0.9084262178812427,
+        "high_spend_plat_roi": 9.617369199615101,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "INFEASIBLE_ALL_SCENARIOS"
+    },
+    "q3_actions": {
+      "effective_scenario": null,
+      "status_quo_feasible": false,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": null,
+          "friction_flags": []
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": null,
+          "friction_flags": []
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": [
+            {
+              "pace_multiplier": 1.2,
+              "rem_spend": 1445.4575725659172,
+              "daily_spend_avg": 144.5457572565917,
+              "req_plat_roi": 22.292996616719332,
+              "exceeds_roi_cap": true
+            },
+            {
+              "pace_multiplier": 1.5,
+              "rem_spend": 1806.8219657073964,
+              "daily_spend_avg": 180.68219657073965,
+              "req_plat_roi": 20.586409455497833,
+              "exceeds_roi_cap": true
+            }
+          ],
+          "friction_flags": []
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": true,
+      "trigger_mode": "AUTO_INFEASIBLE",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 1204.5479771382643,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": 0.0,
+      "mbb_n_eff": 19.296499992783097,
+      "mbb_n_eff_np": 13.47709486024894,
+      "mbb_dof_scale": 1.088158356152648,
+      "mbb_hist_level_length": 13,
+      "non_promo_days_used": 15,
+      "promo_days_used": 6,
+      "promo_multiplier_used": 1.2790784634931769,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 2.860477740376017,
+      "wls_slope_clipped": 2.860477740376017,
+      "slope_max_cap": 9.630238674774352,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-21|rho=0.10": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-21",
+      "month_total_days": 31,
+      "remaining_days": 10,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26358.240354388076,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 21,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 1204.5479771382643,
+        "effective_search_cap": 1204.5479771382643,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 3137.265196,
+      "obs_gmv": 28011.28899721048,
+      "obs_fee_ratio": 0.11200002957066439,
+      "target_fee_ratio": 0.1,
+      "paired_coverage_days": 21,
+      "obs_total_days": 21,
+      "obs_plat_roi": 9.530339428468258,
+      "obs_kappa": 0.9368574055763523,
+      "recent_subsidy_factor_s": 0.8925541998088553,
+      "recent_attr_share_a": 0.9527501150387347,
+      "status_quo": {
+        "rem_spend_plan": 1204.5479771382643,
+        "fee_ratio_p10": 0.10662076890868427,
+        "fee_ratio_p50": 0.11074640932442803,
+        "fee_ratio_p90": 0.11461347439480277,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.0015
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 1.0,
+      "p_hit_all_by_scenario": {
+        "lo": 1.0,
+        "mid": 1.0,
+        "hi": 1.0
+      },
+      "best_p_hit_all": 1.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 521.4046834664514,
+      "guardrail": {
+        "high_spend_kappa": 0.9084262178812427,
+        "high_spend_plat_roi": 9.617369199615101,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": false,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.08321296900125721,
+          "fee_ratio_p50": 0.08584639890491899,
+          "fee_ratio_p90": 0.08828253626265532,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.08157908697268662,
+              "fee_ratio_p50": 0.08431225107047498,
+              "fee_ratio_p90": 0.08684942381432731,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.08321296900125721,
+              "fee_ratio_p50": 0.08584639890491899,
+              "fee_ratio_p90": 0.08828253626265532,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.08491363603823737,
+              "fee_ratio_p50": 0.08743741225055322,
+              "fee_ratio_p90": 0.0897637381509676,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "COLD_START_RISK_GT_5D"
+          ]
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 597.5917483501856,
+          "recommended_rem_spend": 540.4606956483758,
+          "daily_spend_avg": 54.04606956483758,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.09416344258386841,
+          "fee_ratio_p50": 0.09745275174571244,
+          "fee_ratio_p90": 0.10051433884304667,
+          "deterministic_fee_ratio": null,
+          "p_hit": 0.85,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.09317036337790155,
+              "fee_ratio_p50": 0.09651515306100934,
+              "fee_ratio_p90": 0.09963400566255157,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.9205
+            },
+            "mid": {
+              "fee_ratio_p10": 0.09416344258386841,
+              "fee_ratio_p50": 0.09745275174571244,
+              "fee_ratio_p90": 0.10051433884304667,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.85
+            },
+            "hi": {
+              "fee_ratio_p10": 0.09517791982417712,
+              "fee_ratio_p50": 0.09840874578064807,
+              "fee_ratio_p90": 0.10141036736912647,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.743
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": [
+            {
+              "pace_multiplier": 1.2,
+              "rem_spend": 1445.4575725659172,
+              "daily_spend_avg": 144.5457572565917,
+              "req_plat_roi": 13.567933332889645,
+              "exceeds_roi_cap": false
+            },
+            {
+              "pace_multiplier": 1.5,
+              "rem_spend": 1806.8219657073964,
+              "daily_spend_avg": 180.68219657073965,
+              "req_plat_roi": 13.055956396009604,
+              "exceeds_roi_cap": false
+            }
+          ],
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 1204.5479771382643,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": 0.0,
+      "mbb_n_eff": 19.296499992783097,
+      "mbb_n_eff_np": 13.47709486024894,
+      "mbb_dof_scale": 1.088158356152648,
+      "mbb_hist_level_length": 13,
+      "non_promo_days_used": 15,
+      "promo_days_used": 6,
+      "promo_multiplier_used": 1.2790784634931769,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 2.860477740376017,
+      "wls_slope_clipped": 2.860477740376017,
+      "slope_max_cap": 9.630238674774352,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-21|rho=0.12": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-21",
+      "month_total_days": 31,
+      "remaining_days": 10,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26358.240354388076,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 21,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 1204.5479771382643,
+        "effective_search_cap": 1204.5479771382643,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 3137.265196,
+      "obs_gmv": 28011.28899721048,
+      "obs_fee_ratio": 0.11200002957066439,
+      "target_fee_ratio": 0.12,
+      "paired_coverage_days": 21,
+      "obs_total_days": 21,
+      "obs_plat_roi": 9.530339428468258,
+      "obs_kappa": 0.9368574055763523,
+      "recent_subsidy_factor_s": 0.8925541998088553,
+      "recent_attr_share_a": 0.9527501150387347,
+      "status_quo": {
+        "rem_spend_plan": 1204.5479771382643,
+        "fee_ratio_p10": 0.10662076890868427,
+        "fee_ratio_p50": 0.11074640932442803,
+        "fee_ratio_p90": 0.11461347439480277,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 1.0
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 1.0,
+      "p_hit_all_by_scenario": {
+        "lo": 1.0,
+        "mid": 1.0,
+        "hi": 1.0
+      },
+      "best_p_hit_all": 1.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 1253.1386593597413,
+      "guardrail": {
+        "high_spend_kappa": 0.9084262178812427,
+        "high_spend_plat_roi": 9.617369199615101,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": true,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.08321296900125721,
+          "fee_ratio_p50": 0.08584639890491899,
+          "fee_ratio_p90": 0.08828253626265532,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.08157908697268662,
+              "fee_ratio_p50": 0.08431225107047498,
+              "fee_ratio_p90": 0.08684942381432731,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.08321296900125721,
+              "fee_ratio_p50": 0.08584639890491899,
+              "fee_ratio_p90": 0.08828253626265532,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.08491363603823737,
+              "fee_ratio_p50": 0.08743741225055322,
+              "fee_ratio_p90": 0.0897637381509676,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "COLD_START_RISK_GT_5D"
+          ]
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 1204.5479771382643,
+          "recommended_rem_spend": 602.2739885691321,
+          "daily_spend_avg": 60.22739885691321,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.09536762914958916,
+          "fee_ratio_p50": 0.09873357575628194,
+          "fee_ratio_p90": 0.10186861417184052,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.09445814655916454,
+              "fee_ratio_p50": 0.09787438125786485,
+              "fee_ratio_p90": 0.10106143945367305,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.09536762914958916,
+              "fee_ratio_p50": 0.09873357575628194,
+              "fee_ratio_p90": 0.10186861417184052,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.09629479576836329,
+              "fee_ratio_p50": 0.09960798880368647,
+              "fee_ratio_p90": 0.1026887864622782,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": null,
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 1204.5479771382643,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": 0.0,
+      "mbb_n_eff": 19.296499992783097,
+      "mbb_n_eff_np": 13.47709486024894,
+      "mbb_dof_scale": 1.088158356152648,
+      "mbb_hist_level_length": 13,
+      "non_promo_days_used": 15,
+      "promo_days_used": 6,
+      "promo_multiplier_used": 1.2790784634931769,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 2.860477740376017,
+      "wls_slope_clipped": 2.860477740376017,
+      "slope_max_cap": 9.630238674774352,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-25|rho=0.08": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-25",
+      "month_total_days": 31,
+      "remaining_days": 6,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26354.898293972896,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 25,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 605.1133697717569,
+        "effective_search_cap": 605.1133697717569,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 3375.635296,
+      "obs_gmv": 31960.58750879072,
+      "obs_fee_ratio": 0.10561868723694569,
+      "target_fee_ratio": 0.08,
+      "paired_coverage_days": 25,
+      "obs_total_days": 25,
+      "obs_plat_roi": 9.838242971138786,
+      "obs_kappa": 0.9623691458926031,
+      "recent_subsidy_factor_s": 0.8943396179512962,
+      "recent_attr_share_a": 0.9293028134940625,
+      "status_quo": {
+        "rem_spend_plan": 605.1133697717569,
+        "fee_ratio_p10": 0.0996426952814039,
+        "fee_ratio_p50": 0.10259584158828192,
+        "fee_ratio_p90": 0.10531945824924845,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.0
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "INFEASIBLE",
+      "active_threshold_theta": null,
+      "active_scenario": null,
+      "p_hit_soft_base": 0.0,
+      "p_hit_all_by_scenario": {
+        "lo": 0.0,
+        "mid": 0.0,
+        "hi": 0.0
+      },
+      "best_p_hit_all": 0.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "C2",
+        "mid": "C2",
+        "hi": "C2"
+      },
+      "stop_headroom_delta0_mid": -415.86290003010345,
+      "guardrail": {
+        "high_spend_kappa": 0.9113091829940995,
+        "high_spend_plat_roi": 9.591154314833277,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "INFEASIBLE_ALL_SCENARIOS"
+    },
+    "q3_actions": {
+      "effective_scenario": null,
+      "status_quo_feasible": false,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": null,
+          "friction_flags": []
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": null,
+          "friction_flags": []
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": [
+            {
+              "pace_multiplier": 1.2,
+              "rem_spend": 726.1360437261083,
+              "daily_spend_avg": 121.02267395435138,
+              "req_plat_roi": 29.183238670708345,
+              "exceeds_roi_cap": true
+            },
+            {
+              "pace_multiplier": 1.5,
+              "rem_spend": 907.6700546576353,
+              "daily_spend_avg": 151.27834244293922,
+              "req_plat_roi": 26.089896991912525,
+              "exceeds_roi_cap": true
+            }
+          ],
+          "friction_flags": []
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": true,
+      "trigger_mode": "AUTO_INFEASIBLE",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 605.1133697717569,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": -6.938893903907228e-18,
+      "mbb_n_eff": 22.236131577773712,
+      "mbb_n_eff_np": 16.730747611297534,
+      "mbb_dof_scale": 1.0751541809280976,
+      "mbb_hist_level_length": 17,
+      "non_promo_days_used": 19,
+      "promo_days_used": 6,
+      "promo_multiplier_used": 1.216880308748995,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 3.800787971049602,
+      "wls_slope_clipped": 3.800787971049602,
+      "slope_max_cap": 11.49391139440703,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-25|rho=0.10": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-25",
+      "month_total_days": 31,
+      "remaining_days": 6,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26354.898293972896,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 25,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 605.1133697717569,
+        "effective_search_cap": 605.1133697717569,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 3375.635296,
+      "obs_gmv": 31960.58750879072,
+      "obs_fee_ratio": 0.10561868723694569,
+      "target_fee_ratio": 0.1,
+      "paired_coverage_days": 25,
+      "obs_total_days": 25,
+      "obs_plat_roi": 9.838242971138786,
+      "obs_kappa": 0.9623691458926031,
+      "recent_subsidy_factor_s": 0.8943396179512962,
+      "recent_attr_share_a": 0.9293028134940625,
+      "status_quo": {
+        "rem_spend_plan": 605.1133697717569,
+        "fee_ratio_p10": 0.0996426952814039,
+        "fee_ratio_p50": 0.10259584158828192,
+        "fee_ratio_p90": 0.10531945824924845,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.129
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 1.0,
+      "p_hit_all_by_scenario": {
+        "lo": 1.0,
+        "mid": 1.0,
+        "hi": 1.0
+      },
+      "best_p_hit_all": 1.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 324.080198962371,
+      "guardrail": {
+        "high_spend_kappa": 0.9113091829940995,
+        "high_spend_plat_roi": 9.591154314833277,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": false,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.08921606899798734,
+          "fee_ratio_p50": 0.09125583412069378,
+          "fee_ratio_p90": 0.09311341268822135,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.08798729863548221,
+              "fee_ratio_p50": 0.09015338056722744,
+              "fee_ratio_p90": 0.09213247027508535,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.08921606899798734,
+              "fee_ratio_p50": 0.09125583412069378,
+              "fee_ratio_p90": 0.09311341268822135,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.09047964577406187,
+              "fee_ratio_p50": 0.09238558450057899,
+              "fee_ratio_p90": 0.09411546825330665,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "COLD_START_RISK_GT_5D"
+          ]
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 403.7610205406288,
+          "recommended_rem_spend": 357.1177618393015,
+          "daily_spend_avg": 59.51962697321692,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.09550589638192902,
+          "fee_ratio_p50": 0.09807872785227036,
+          "fee_ratio_p90": 0.10043966418204649,
+          "deterministic_fee_ratio": null,
+          "p_hit": 0.85,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.09497963459089047,
+              "fee_ratio_p50": 0.09760329362585116,
+              "fee_ratio_p90": 0.10001395022825783,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.898
+            },
+            "mid": {
+              "fee_ratio_p10": 0.09550589638192902,
+              "fee_ratio_p50": 0.09807872785227036,
+              "fee_ratio_p90": 0.10043966418204649,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.85
+            },
+            "hi": {
+              "fee_ratio_p10": 0.0960380224733137,
+              "fee_ratio_p50": 0.09855881651474847,
+              "fee_ratio_p90": 0.1008690177699769,
+              "deterministic_fee_ratio": null,
+              "p_hit": 0.786
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": [
+            {
+              "pace_multiplier": 1.2,
+              "rem_spend": 726.1360437261083,
+              "daily_spend_avg": 121.02267395435138,
+              "req_plat_roi": 13.68694944069866,
+              "exceeds_roi_cap": false
+            },
+            {
+              "pace_multiplier": 1.5,
+              "rem_spend": 907.6700546576353,
+              "daily_spend_avg": 151.27834244293922,
+              "req_plat_roi": 13.144204396835606,
+              "exceeds_roi_cap": false
+            }
+          ],
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 605.1133697717569,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": -6.938893903907228e-18,
+      "mbb_n_eff": 22.236131577773712,
+      "mbb_n_eff_np": 16.730747611297534,
+      "mbb_dof_scale": 1.0751541809280976,
+      "mbb_hist_level_length": 17,
+      "non_promo_days_used": 19,
+      "promo_days_used": 6,
+      "promo_multiplier_used": 1.216880308748995,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 3.800787971049602,
+      "wls_slope_clipped": 3.800787971049602,
+      "slope_max_cap": 11.49391139440703,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-25|rho=0.12": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-25",
+      "month_total_days": 31,
+      "remaining_days": 6,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26354.898293972896,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 25,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 605.1133697717569,
+        "effective_search_cap": 605.1133697717569,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 3375.635296,
+      "obs_gmv": 31960.58750879072,
+      "obs_fee_ratio": 0.10561868723694569,
+      "target_fee_ratio": 0.12,
+      "paired_coverage_days": 25,
+      "obs_total_days": 25,
+      "obs_plat_roi": 9.838242971138786,
+      "obs_kappa": 0.9623691458926031,
+      "recent_subsidy_factor_s": 0.8943396179512962,
+      "recent_attr_share_a": 0.9293028134940625,
+      "status_quo": {
+        "rem_spend_plan": 605.1133697717569,
+        "fee_ratio_p10": 0.0996426952814039,
+        "fee_ratio_p50": 0.10259584158828192,
+        "fee_ratio_p90": 0.10531945824924845,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 1.0
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 1.0,
+      "p_hit_all_by_scenario": {
+        "lo": 1.0,
+        "mid": 1.0,
+        "hi": 1.0
+      },
+      "best_p_hit_all": 1.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 1064.023297954845,
+      "guardrail": {
+        "high_spend_kappa": 0.9113091829940995,
+        "high_spend_plat_roi": 9.591154314833277,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": true,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.08921606899798734,
+          "fee_ratio_p50": 0.09125583412069378,
+          "fee_ratio_p90": 0.09311341268822135,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.08798729863548221,
+              "fee_ratio_p50": 0.09015338056722744,
+              "fee_ratio_p90": 0.09213247027508535,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.08921606899798734,
+              "fee_ratio_p50": 0.09125583412069378,
+              "fee_ratio_p90": 0.09311341268822135,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.09047964577406187,
+              "fee_ratio_p50": 0.09238558450057899,
+              "fee_ratio_p90": 0.09411546825330665,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "COLD_START_RISK_GT_5D"
+          ]
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 605.1133697717569,
+          "recommended_rem_spend": 302.55668488587844,
+          "daily_spend_avg": 50.42611414764641,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.09457103675958871,
+          "fee_ratio_p50": 0.09706120016789793,
+          "fee_ratio_p90": 0.0993436846297091,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.09393295704996894,
+              "fee_ratio_p50": 0.0964853416800824,
+              "fee_ratio_p90": 0.09882853628353537,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.09457103675958871,
+              "fee_ratio_p50": 0.09706120016789793,
+              "fee_ratio_p90": 0.0993436846297091,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.09521784461652943,
+              "fee_ratio_p50": 0.09764397378005321,
+              "fee_ratio_p90": 0.09986423158592081,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": null,
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 605.1133697717569,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 2,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": -6.938893903907228e-18,
+      "mbb_n_eff": 22.236131577773712,
+      "mbb_n_eff_np": 16.730747611297534,
+      "mbb_dof_scale": 1.0751541809280976,
+      "mbb_hist_level_length": 17,
+      "non_promo_days_used": 19,
+      "promo_days_used": 6,
+      "promo_multiplier_used": 1.216880308748995,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 3.800787971049602,
+      "wls_slope_clipped": 3.800787971049602,
+      "slope_max_cap": 11.49391139440703,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-28|rho=0.08": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-28",
+      "month_total_days": 31,
+      "remaining_days": 3,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26347.874893216398,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 27,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 251.17298562495364,
+        "effective_search_cap": 251.17298562495364,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 3445.9505419999996,
+      "obs_gmv": 34576.72061006919,
+      "obs_fee_ratio": 0.09966099968996174,
+      "target_fee_ratio": 0.08,
+      "paired_coverage_days": 27,
+      "obs_total_days": 28,
+      "obs_plat_roi": 9.932601712695453,
+      "obs_kappa": 0.9924423550100124,
+      "recent_subsidy_factor_s": 0.8937598320902225,
+      "recent_attr_share_a": 0.9007603233174909,
+      "status_quo": {
+        "rem_spend_plan": 251.17298562495364,
+        "fee_ratio_p10": 0.09738302505195187,
+        "fee_ratio_p50": 0.09932777711788993,
+        "fee_ratio_p90": 0.10049981012472686,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.0
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "INFEASIBLE",
+      "active_threshold_theta": null,
+      "active_scenario": null,
+      "p_hit_soft_base": 0.0,
+      "p_hit_all_by_scenario": {
+        "lo": 0.0,
+        "mid": 0.0,
+        "hi": 0.0
+      },
+      "best_p_hit_all": 0.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "C2",
+        "mid": "C2",
+        "hi": "C2"
+      },
+      "stop_headroom_delta0_mid": -521.5817465747141,
+      "guardrail": {
+        "high_spend_kappa": 0.9291122967787605,
+        "high_spend_plat_roi": 9.68493809638342,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "INFEASIBLE_ALL_SCENARIOS"
+    },
+    "q3_actions": {
+      "effective_scenario": null,
+      "status_quo_feasible": false,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": null,
+          "friction_flags": []
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": null,
+          "friction_flags": []
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": [
+            {
+              "pace_multiplier": 1.2,
+              "rem_spend": 301.40758274994437,
+              "daily_spend_avg": 100.46919424998146,
+              "req_plat_roi": 43.79799537807197,
+              "exceeds_roi_cap": true
+            },
+            {
+              "pace_multiplier": 1.5,
+              "rem_spend": 376.75947843743046,
+              "daily_spend_avg": 125.58649281247682,
+              "req_plat_roi": 37.72913670990618,
+              "exceeds_roi_cap": true
+            }
+          ],
+          "friction_flags": []
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": true,
+      "trigger_mode": "AUTO_INFEASIBLE",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 251.17298562495364,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 3,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": 1.2576745200831851e-17,
+      "mbb_n_eff": 24.242227535961653,
+      "mbb_n_eff_np": 19.041072688728974,
+      "mbb_dof_scale": 1.0682827933714116,
+      "mbb_hist_level_length": 19,
+      "non_promo_days_used": 22,
+      "promo_days_used": 6,
+      "promo_multiplier_used": 1.178353753265989,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 4.298867282782367,
+      "wls_slope_clipped": 4.298867282782367,
+      "slope_max_cap": 12.803955913702401,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-28|rho=0.10": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-28",
+      "month_total_days": 31,
+      "remaining_days": 3,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26347.874893216398,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 27,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 251.17298562495364,
+        "effective_search_cap": 251.17298562495364,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 3445.9505419999996,
+      "obs_gmv": 34576.72061006919,
+      "obs_fee_ratio": 0.09966099968996174,
+      "target_fee_ratio": 0.1,
+      "paired_coverage_days": 27,
+      "obs_total_days": 28,
+      "obs_plat_roi": 9.932601712695453,
+      "obs_kappa": 0.9924423550100124,
+      "recent_subsidy_factor_s": 0.8937598320902225,
+      "recent_attr_share_a": 0.9007603233174909,
+      "status_quo": {
+        "rem_spend_plan": 251.17298562495364,
+        "fee_ratio_p10": 0.09738302505195187,
+        "fee_ratio_p50": 0.09932777711788993,
+        "fee_ratio_p90": 0.10049981012472686,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 0.762
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 1.0,
+      "p_hit_all_by_scenario": {
+        "lo": 1.0,
+        "mid": 1.0,
+        "hi": 1.0
+      },
+      "best_p_hit_all": 1.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 209.5104522816073,
+      "guardrail": {
+        "high_spend_kappa": 0.9291122967787605,
+        "high_spend_plat_roi": 9.68493809638342,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": true,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.09299619380055445,
+          "fee_ratio_p50": 0.09438094547487688,
+          "fee_ratio_p90": 0.09520884501734961,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.09242871216073209,
+              "fee_ratio_p50": 0.09392409633139102,
+              "fee_ratio_p90": 0.09481995446368799,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.09299619380055445,
+              "fee_ratio_p50": 0.09438094547487688,
+              "fee_ratio_p90": 0.09520884501734961,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.09357068678585397,
+              "fee_ratio_p50": 0.09484226059219297,
+              "fee_ratio_p90": 0.0956009386666167,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": []
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 251.17298562495364,
+          "recommended_rem_spend": 125.58649281247682,
+          "daily_spend_avg": 41.86216427082561,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.09521621639931523,
+          "fee_ratio_p50": 0.09687819099221229,
+          "fee_ratio_p90": 0.09787585115982353,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.09492833711199429,
+              "fee_ratio_p50": 0.09664541262491158,
+              "fee_ratio_p90": 0.09767717631178217,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.09521621639931523,
+              "fee_ratio_p50": 0.09687819099221229,
+              "fee_ratio_p90": 0.09787585115982353,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.09550584704088744,
+              "fee_ratio_p50": 0.09711209339825988,
+              "fee_ratio_p90": 0.09807533586223689,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": null,
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 251.17298562495364,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 3,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": 1.2576745200831851e-17,
+      "mbb_n_eff": 24.242227535961653,
+      "mbb_n_eff_np": 19.041072688728974,
+      "mbb_dof_scale": 1.0682827933714116,
+      "mbb_hist_level_length": 19,
+      "non_promo_days_used": 22,
+      "promo_days_used": 6,
+      "promo_multiplier_used": 1.178353753265989,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 4.298867282782367,
+      "wls_slope_clipped": 4.298867282782367,
+      "slope_max_cap": 12.803955913702401,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  },
+  "2025-12-28|rho=0.12": {
+    "meta": {
+      "store_alias": "Store_Alpha_SEA",
+      "decision_date": "2025-12-28",
+      "month_total_days": 31,
+      "remaining_days": 3,
+      "capability_tier": "L2",
+      "is_deterministic_l0": false,
+      "l0_reason": null,
+      "display_currency": "USD",
+      "local_currency": "VND",
+      "fx_calibration": {
+        "rate_local_per_ad": 26347.874893216398,
+        "method": "ROBUST_MEDIAN_NATIVE",
+        "valid_days_used": 27,
+        "fallback_warning": false
+      },
+      "budget_state": {
+        "monthly_budget_quota": null,
+        "remaining_soft_budget": 251.17298562495364,
+        "effective_search_cap": 251.17298562495364,
+        "budget_confirmed": false,
+        "scale_locked_by_unconfirmed_budget": true
+      },
+      "l0_slider_reference": null,
+      "is_anonymized_demo": true
+    },
+    "q1_status": {
+      "obs_spend": 3445.9505419999996,
+      "obs_gmv": 34576.72061006919,
+      "obs_fee_ratio": 0.09966099968996174,
+      "target_fee_ratio": 0.12,
+      "paired_coverage_days": 27,
+      "obs_total_days": 28,
+      "obs_plat_roi": 9.932601712695453,
+      "obs_kappa": 0.9924423550100124,
+      "recent_subsidy_factor_s": 0.8937598320902225,
+      "recent_attr_share_a": 0.9007603233174909,
+      "status_quo": {
+        "rem_spend_plan": 251.17298562495364,
+        "fee_ratio_p10": 0.09738302505195187,
+        "fee_ratio_p50": 0.09932777711788993,
+        "fee_ratio_p90": 0.10049981012472686,
+        "deterministic_fee_ratio_range": null,
+        "p_hit": 1.0
+      }
+    },
+    "q2_feasibility": {
+      "verdict": "FEASIBLE",
+      "active_threshold_theta": 0.7,
+      "active_scenario": "mid",
+      "p_hit_soft_base": 1.0,
+      "p_hit_all_by_scenario": {
+        "lo": 1.0,
+        "mid": 1.0,
+        "hi": 1.0
+      },
+      "best_p_hit_all": 1.0,
+      "l0_common_feasible": null,
+      "l0_feasible_by_scenario": null,
+      "master_regime_by_scenario": {
+        "lo": "A",
+        "mid": "A",
+        "hi": "A"
+      },
+      "stop_headroom_delta0_mid": 940.6026511379287,
+      "guardrail": {
+        "high_spend_kappa": 0.9291122967787605,
+        "high_spend_plat_roi": 9.68493809638342,
+        "roi_guard_cap": 20.0
+      },
+      "reason_code": "FEASIBLE_WITHIN_SOFT_BUDGET"
+    },
+    "q3_actions": {
+      "effective_scenario": "mid",
+      "status_quo_feasible": true,
+      "actions": [
+        {
+          "action_type": "STOP",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 0.0,
+          "recommended_rem_spend": 0.0,
+          "daily_spend_avg": 0.0,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.09299619380055445,
+          "fee_ratio_p50": 0.09438094547487688,
+          "fee_ratio_p90": 0.09520884501734961,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.09242871216073209,
+              "fee_ratio_p50": 0.09392409633139102,
+              "fee_ratio_p90": 0.09481995446368799,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.09299619380055445,
+              "fee_ratio_p50": 0.09438094547487688,
+              "fee_ratio_p90": 0.09520884501734961,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.09357068678585397,
+              "fee_ratio_p50": 0.09484226059219297,
+              "fee_ratio_p90": 0.0956009386666167,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": []
+        },
+        {
+          "action_type": "THROTTLE",
+          "feasible": true,
+          "rem_spend_lo": 0.0,
+          "rem_spend_hi": 251.17298562495364,
+          "recommended_rem_spend": 125.58649281247682,
+          "daily_spend_avg": 41.86216427082561,
+          "req_plat_roi": null,
+          "fee_ratio_p10": 0.09521621639931523,
+          "fee_ratio_p50": 0.09687819099221229,
+          "fee_ratio_p90": 0.09787585115982353,
+          "deterministic_fee_ratio": null,
+          "p_hit": 1.0,
+          "projections_by_scenario": {
+            "lo": {
+              "fee_ratio_p10": 0.09492833711199429,
+              "fee_ratio_p50": 0.09664541262491158,
+              "fee_ratio_p90": 0.09767717631178217,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "mid": {
+              "fee_ratio_p10": 0.09521621639931523,
+              "fee_ratio_p50": 0.09687819099221229,
+              "fee_ratio_p90": 0.09787585115982353,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            },
+            "hi": {
+              "fee_ratio_p10": 0.09550584704088744,
+              "fee_ratio_p50": 0.09711209339825988,
+              "fee_ratio_p90": 0.09807533586223689,
+              "deterministic_fee_ratio": null,
+              "p_hit": 1.0
+            }
+          },
+          "scale_hurdles": null,
+          "friction_flags": [
+            "LOW_SPEND_NO_ROI_GUARDRAIL"
+          ]
+        },
+        {
+          "action_type": "SCALE",
+          "feasible": false,
+          "rem_spend_lo": null,
+          "rem_spend_hi": null,
+          "recommended_rem_spend": null,
+          "daily_spend_avg": null,
+          "req_plat_roi": null,
+          "fee_ratio_p10": null,
+          "fee_ratio_p50": null,
+          "fee_ratio_p90": null,
+          "deterministic_fee_ratio": null,
+          "p_hit": null,
+          "projections_by_scenario": null,
+          "scale_hurdles": null,
+          "friction_flags": [
+            "SCALE_LOCKED_UNCONFIRMED_BUDGET"
+          ]
+        }
+      ]
+    },
+    "q4_pivot": {
+      "triggered": false,
+      "trigger_mode": "OPTIONAL_IF_ABANDON_RATIO",
+      "blocked_reason": "BUDGET_UNCONFIRMED_OR_ZERO",
+      "approved_budget_cap": 251.17298562495364,
+      "primary_scenario": "mid",
+      "projections_by_scenario": null,
+      "target_gmv_progress_mid": null,
+      "daily_allocation_plan": []
+    },
+    "audit_trace": {
+      "spec_version": "1.7",
+      "bootstrap_seed": 42,
+      "bootstrap_B": 2000,
+      "block_length_L": 3,
+      "wls_half_life_days": 14,
+      "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
+      "mbb_residual_mean_after_centering": 1.2576745200831851e-17,
+      "mbb_n_eff": 24.242227535961653,
+      "mbb_n_eff_np": 19.041072688728974,
+      "mbb_dof_scale": 1.0682827933714116,
+      "mbb_hist_level_length": 19,
+      "non_promo_days_used": 22,
+      "promo_days_used": 6,
+      "promo_multiplier_used": 1.178353753265989,
+      "promo_multiplier_source": "SPEND_CONTROLLED_WLS",
+      "wls_slope_raw": 4.298867282782367,
+      "wls_slope_clipped": 4.298867282782367,
+      "slope_max_cap": 12.803955913702401,
+      "scenario_multipliers": {
+        "lo": 0.6,
+        "mid": 0.8,
+        "hi": 1.0
+      }
+    }
+  }
+}

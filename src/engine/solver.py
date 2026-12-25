@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from datetime import date
 from typing import Optional
 
 import numpy as np
@@ -15,6 +17,7 @@ from src.schemas.snapshot import (
     DecisionSnapshot,
     FeeRatioValue,
     FrictionFlag,
+    FxCalibrationMeta,
     L0Reason,
     L0SliderReference,
     MasterRegime,
@@ -33,6 +36,7 @@ from src.schemas.snapshot import (
 )
 
 from .accounting import (
+    AccountingMetrics,
     compute_accounting_metrics,
     compute_budget_state,
     compute_guardrail_domains,
@@ -55,9 +59,174 @@ from .estimator import (
     max_p_hit_over_intervals,
     solve_mbb_superlevel,
 )
-from .fx_calibrator import calibrate_fx
-from .preprocess import preprocess
-from .router import route
+from .fx_calibrator import FxCalibrationResult, calibrate_fx
+from .preprocess import PreprocessResult, preprocess
+from .router import RouterResult, route
+
+
+@dataclass(slots=True)
+class CoreModelFit:
+    """Shared SSOT conditional model fit consumed by evaluate() and rolling_backtest.py."""
+
+    capability_tier: CapabilityTier
+    is_deterministic_l0: bool
+    l0_reason: Optional[L0Reason]
+    obs_spend: float
+    obs_gmv: float
+    obs_plat_roi: Optional[float]
+    obs_kappa: Optional[float]
+    fx_meta: FxCalibrationMeta
+    remaining_dates: list[date]
+    psi_rem: np.ndarray
+    g0_mid: Optional[float]
+    m_mid: Optional[float]
+    # Additional internal state reused by evaluate()
+    prep: PreprocessResult
+    fx: FxCalibrationResult
+    routing: RouterResult
+    est_res: Optional[EstimatorResult]
+    acct: AccountingMetrics
+    s_bar_ref: float
+    omega: dict[ScenarioKey, tuple[float, float]]
+    psi_promo: float
+    promo_source: PromoSource
+    l0_slider_ref: Optional[L0SliderReference]
+
+
+def fit_conditional_model(
+    table: RawCanonicalTable,
+    request: EvaluateRequest,
+) -> CoreModelFit:
+    """Execute Steps 1–4 + realized Step 5a accounting metrics (SSOT for solver & backtest)."""
+    policy = request.policy
+    overrides = request.overrides
+    tau = request.decision_date
+
+    # Step 1: Causal preprocess & strict future cutoff
+    prep = preprocess(table, tau, policy)
+
+    # Step 2: Strict t <= tau FX calibration & policy currency conversion
+    fx = calibrate_fx(prep, policy)
+
+    # Step 3: Windows, scale G_ref & MECE routing
+    routing = route(fx.rows, tau)
+
+    # Step 4: Estimation (L1/L2 only; may downgrade to L0 on b1 <= 0)
+    est_res: Optional[EstimatorResult] = None
+    if routing.tier in ("L1", "L2"):
+        est_res = estimate(
+            routing,
+            fx.rows,
+            tau,
+            prep.remaining_dates,
+            prep.future_promo_map,
+            policy,
+            overrides,
+        )
+
+    is_l0 = (routing.tier == "L0") or (est_res is not None and est_res.downgraded_to_l0)
+    capability_tier: CapabilityTier = "L0" if is_l0 else routing.tier
+    l0_reason: Optional[L0Reason] = (
+        routing.l0_reason
+        if routing.tier == "L0"
+        else (est_res.l0_reason if (est_res is not None and est_res.downgraded_to_l0) else None)
+    )
+
+    # Step 5a: Realized Layer 1 accounting metrics
+    acct = compute_accounting_metrics(fx.rows, routing.w_tau, tau, fx.fx_meta.rate_local_per_ad)
+    obs_spend = acct.obs_spend
+    obs_gmv = acct.obs_gmv
+
+    # Determine scenarios (omega), reference daily spend s_bar_ref, and calendar factors psi_rem
+    downgraded_slope = est_res is not None and est_res.downgraded_to_l0
+    l0_slider_ref: Optional[L0SliderReference] = None
+
+    if is_l0:
+        if overrides.l0_reference_daily_spend is not None:
+            s_bar_ref = float(overrides.l0_reference_daily_spend)
+        elif downgraded_slope and est_res is not None:
+            s_bar_ref = est_res.s_bar_w
+        else:
+            s_bar_ref = (obs_spend / float(acct.obs_total_days)) if acct.obs_total_days > 0 else 0.0
+
+        if downgraded_slope and est_res is not None:
+            l0_slider_ref = L0SliderReference(
+                g_bar_w=est_res.g_bar_w,
+                s_bar_w=est_res.s_bar_w,
+                m_range=(0.0, max(0.0, est_res.m_max)),
+            )
+
+        if overrides.l0_manual_scenarios is not None:
+            pts = overrides.l0_manual_scenarios
+            if len(pts) == 1:
+                p0 = (float(pts[0].g0), float(pts[0].m))
+                omega: dict[ScenarioKey, tuple[float, float]] = {"lo": p0, "mid": p0, "hi": p0}
+            else:
+                omega = {
+                    "lo": (float(pts[0].g0), float(pts[0].m)),
+                    "mid": (float(pts[1].g0), float(pts[1].m)),
+                    "hi": (float(pts[2].g0), float(pts[2].m)),
+                }
+        elif downgraded_slope and est_res is not None:
+            p0 = (est_res.g_bar_w, 0.0)
+            omega = {"lo": p0, "mid": p0, "hi": p0}
+        else:
+            if acct.obs_total_days > 0:
+                g0_fb = obs_gmv / float(acct.obs_total_days)
+            elif routing.w_tau:
+                g0_fb = float(np.mean([r.g_c for r in routing.w_tau if r.g_c is not None]))
+            else:
+                g0_fb = 0.0
+            p0 = (max(0.0, g0_fb), 0.0)
+            omega = {"lo": p0, "mid": p0, "hi": p0}
+
+        if overrides.promo_multiplier is not None:
+            psi_promo = float(overrides.promo_multiplier)
+            promo_source: PromoSource = "USER_OVERRIDE"
+        else:
+            psi_promo = DEFAULT_PROMO_MULTIPLIER
+            promo_source = "DEFAULT_CONFIG"
+
+        psi_rem = np.array(
+            [psi_promo if prep.future_promo_map.get(d, 0) == 1 else 1.0 for d in prep.remaining_dates],
+            dtype=np.float64,
+        )
+        g0_mid: Optional[float] = None
+        m_mid: Optional[float] = None
+    else:
+        assert est_res is not None
+        s_bar_ref = est_res.s_bar_w
+        omega = est_res.scenarios
+        psi_promo = est_res.psi_promo
+        promo_source = est_res.promo_source
+        psi_rem = est_res.psi_rem
+        g0_mid = float(omega["mid"][0])
+        m_mid = float(omega["mid"][1])
+
+    return CoreModelFit(
+        capability_tier=capability_tier,
+        is_deterministic_l0=is_l0,
+        l0_reason=l0_reason,
+        obs_spend=obs_spend,
+        obs_gmv=obs_gmv,
+        obs_plat_roi=acct.obs_plat_roi,
+        obs_kappa=acct.obs_kappa,
+        fx_meta=fx.fx_meta,
+        remaining_dates=prep.remaining_dates,
+        psi_rem=psi_rem,
+        g0_mid=g0_mid,
+        m_mid=m_mid,
+        prep=prep,
+        fx=fx,
+        routing=routing,
+        est_res=est_res,
+        acct=acct,
+        s_bar_ref=s_bar_ref,
+        omega=omega,
+        psi_promo=psi_promo,
+        promo_source=promo_source,
+        l0_slider_ref=l0_slider_ref,
+    )
 
 
 def _fee_ratio_sort_key(val: Optional[FeeRatioValue]) -> tuple[int, float]:
@@ -174,107 +343,28 @@ def _build_action_card_l0(
 def evaluate(table: RawCanonicalTable, request: EvaluateRequest) -> DecisionSnapshot:
     """Single source of truth (SSOT) decision engine entry point (6-step acyclic DAG)."""
     policy = request.policy
-    overrides = request.overrides
     tau = request.decision_date
 
-    # Step 1: Causal preprocess & strict future cutoff
-    prep = preprocess(table, tau, policy)
+    # Shared SSOT fit (Steps 1–4 + Step 5a)
+    fit = fit_conditional_model(table, request)
+    prep = fit.prep
+    fx = fit.fx
+    routing = fit.routing
+    est_res = fit.est_res
+    acct = fit.acct
+    is_l0 = fit.is_deterministic_l0
+    capability_tier = fit.capability_tier
+    l0_reason = fit.l0_reason
+    obs_spend = fit.obs_spend
+    obs_gmv = fit.obs_gmv
+    s_bar_ref = fit.s_bar_ref
+    omega = fit.omega
+    psi_promo = fit.psi_promo
+    promo_source = fit.promo_source
+    psi_rem = fit.psi_rem
+    l0_slider_ref = fit.l0_slider_ref
     horizon_h = prep.remaining_days
-
-    # Step 2: Strict t <= tau FX calibration & policy currency conversion
-    fx = calibrate_fx(prep, policy)
-
-    # Step 3: Windows, scale G_ref & MECE routing
-    routing = route(fx.rows, tau)
-
-    # Step 4: Estimation (L1/L2 only; may downgrade to L0 on b1 <= 0)
-    est_res: Optional[EstimatorResult] = None
-    if routing.tier in ("L1", "L2"):
-        est_res = estimate(
-            routing,
-            fx.rows,
-            tau,
-            prep.remaining_dates,
-            prep.future_promo_map,
-            policy,
-            overrides,
-        )
-
-    is_l0 = (routing.tier == "L0") or (est_res is not None and est_res.downgraded_to_l0)
-    capability_tier: CapabilityTier = "L0" if is_l0 else routing.tier
-    l0_reason: Optional[L0Reason] = (
-        routing.l0_reason
-        if routing.tier == "L0"
-        else (est_res.l0_reason if (est_res is not None and est_res.downgraded_to_l0) else None)
-    )
-
-    # Step 5a: Realized Layer 1 accounting metrics
-    acct = compute_accounting_metrics(fx.rows, routing.w_tau, tau, fx.fx_meta.rate_local_per_ad)
-    obs_spend = acct.obs_spend
-    obs_gmv = acct.obs_gmv
     target_rho = float(policy.target_fee_ratio)
-
-    # Determine scenarios (omega), reference daily spend s_bar_ref, and calendar factors psi_rem
-    downgraded_slope = est_res is not None and est_res.downgraded_to_l0
-    l0_slider_ref: Optional[L0SliderReference] = None
-
-    if is_l0:
-        if overrides.l0_reference_daily_spend is not None:
-            s_bar_ref = float(overrides.l0_reference_daily_spend)
-        elif downgraded_slope and est_res is not None:
-            s_bar_ref = est_res.s_bar_w
-        else:
-            s_bar_ref = (obs_spend / float(acct.obs_total_days)) if acct.obs_total_days > 0 else 0.0
-
-        if downgraded_slope and est_res is not None:
-            l0_slider_ref = L0SliderReference(
-                g_bar_w=est_res.g_bar_w,
-                s_bar_w=est_res.s_bar_w,
-                m_range=(0.0, max(0.0, est_res.m_max)),
-            )
-
-        if overrides.l0_manual_scenarios is not None:
-            pts = overrides.l0_manual_scenarios
-            if len(pts) == 1:
-                p0 = (float(pts[0].g0), float(pts[0].m))
-                omega: dict[ScenarioKey, tuple[float, float]] = {"lo": p0, "mid": p0, "hi": p0}
-            else:
-                omega = {
-                    "lo": (float(pts[0].g0), float(pts[0].m)),
-                    "mid": (float(pts[1].g0), float(pts[1].m)),
-                    "hi": (float(pts[2].g0), float(pts[2].m)),
-                }
-        elif downgraded_slope and est_res is not None:
-            p0 = (est_res.g_bar_w, 0.0)
-            omega = {"lo": p0, "mid": p0, "hi": p0}
-        else:
-            if acct.obs_total_days > 0:
-                g0_fb = obs_gmv / float(acct.obs_total_days)
-            elif routing.w_tau:
-                g0_fb = float(np.mean([r.g_c for r in routing.w_tau if r.g_c is not None]))
-            else:
-                g0_fb = 0.0
-            p0 = (max(0.0, g0_fb), 0.0)
-            omega = {"lo": p0, "mid": p0, "hi": p0}
-
-        if overrides.promo_multiplier is not None:
-            psi_promo = float(overrides.promo_multiplier)
-            promo_source: PromoSource = "USER_OVERRIDE"
-        else:
-            psi_promo = DEFAULT_PROMO_MULTIPLIER
-            promo_source = "DEFAULT_CONFIG"
-
-        psi_rem = np.array(
-            [psi_promo if prep.future_promo_map.get(d, 0) == 1 else 1.0 for d in prep.remaining_dates],
-            dtype=np.float64,
-        )
-    else:
-        assert est_res is not None
-        s_bar_ref = est_res.s_bar_w
-        omega = est_res.scenarios
-        psi_promo = est_res.psi_promo
-        promo_source = est_res.promo_source
-        psi_rem = est_res.psi_rem
 
     s_rem_sq = float(horizon_h) * s_bar_ref
     sum_psi_rem = float(np.sum(psi_rem))
