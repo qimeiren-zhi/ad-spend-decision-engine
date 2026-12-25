@@ -1,0 +1,35 @@
+# Raw data directory
+源数据/
+
+# Non-frozen / superseded / review docs in docs/
+docs/BUSINESS_BRIEF.md
+docs/business_brief_md_v0_2.md
+docs/business_brief_md_v0_3.md
+docs/math_spec_v1.md
+docs/math_spec_v1_1.md
+docs/math_spec_v1_2.md
+docs/math_spec_v1_3.md
+docs/math_spec_v1_4.md
+docs/math_spec_review.md
+docs/math_spec_v1_1_acceptance.md
+docs/math_spec_v1_2_acceptance.md
+docs/MATH_SPEC_v1_3_STRICT_REVIEW.md
+docs/MATH_SPEC_v1_4_ACCEPTANCE_REVIEW.md
+
+# Standard ignores
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+node_modules/
+web/dist/
+.env
+.env.local
+.DS_Store
+Thumbs.db
