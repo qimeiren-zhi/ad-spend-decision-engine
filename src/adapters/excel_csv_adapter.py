@@ -1,0 +1,495 @@
+"""Clean-room Excel/CSV adapter enforcing strict Tier 3 sheet isolation."""
+
+from __future__ import annotations
+
+import csv
+import io
+import math
+import re
+from datetime import date, datetime
+from pathlib import Path
+from typing import Any
+
+import openpyxl
+
+from src.schemas import (
+    CanonicalDailyRow,
+    IngestAudit,
+    RawCanonicalTable,
+    Tier3SheetForbiddenError,
+)
+
+TIER3_FORBIDDEN_SHEETS: frozenset[str] = frozenset(
+    {"计算宽表", "输入 基础设置", "输出", "附录公司统计原表"}
+)
+
+_DOCUMENTATION_SHEETS: frozenset[str] = frozenset({"数据字典", "口径说明"})
+_PREFERRED_SHEETS: tuple[str, ...] = ("数据源", "数据集日表")
+
+_OPTIONAL_CANONICAL_COLUMNS: tuple[str, ...] = (
+    "gr_local",
+    "refund_local",
+    "spend_ad",
+    "spend_other_ad",
+    "ad_gr_ad",
+    "attr_share",
+    "is_promo",
+)
+
+_MISSING_TOKENS: frozenset[str] = frozenset(
+    {"", "-", "n/a", "na", "null", "none", "nan"}
+)
+
+_EXACT_HEADER_MAP: dict[str, str] = {
+    "日期": "date",
+    "date": "date",
+    "经营日数据.单日gmv (vnd)": "gmv_local",
+    "单日gmv": "gmv_local",
+    "gmv": "gmv_local",
+    "gmv_local": "gmv_local",
+    "经营日数据.refunds (vnd)": "refund_local",
+    "refund": "refund_local",
+    "refunds": "refund_local",
+    "refund_local": "refund_local",
+    "经营日数据.gross revenue (vnd)": "gr_local",
+    "gross revenue": "gr_local",
+    "gr_local": "gr_local",
+    "gmvmax.单日广告支出 (usd)": "spend_ad",
+    "spend_ad": "spend_ad",
+    "spend": "spend_ad",
+    "广告支出": "spend_ad",
+    "单日广告支出": "spend_ad",
+    "spend_other_ad": "spend_other_ad",
+    "aatm": "spend_other_ad",
+    "gmvmax.gross revenue (usd)": "ad_gr_ad",
+    "ad_gr_ad": "ad_gr_ad",
+    "gmvmax.归因于gmvmax的gross revenue占比": "attr_share",
+    "attr_share": "attr_share",
+    "归因占比": "attr_share",
+    "is_promo": "is_promo",
+}
+
+_DATE_SLASH_RE = re.compile(r"^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$")
+
+
+def _normalize_header(raw: object) -> str:
+    if raw is None:
+        return ""
+    return re.sub(r"\s+", " ", str(raw).strip()).lower()
+
+
+def _fallback_match_field(norm_header: str) -> str | None:
+    if norm_header in ("日期", "date"):
+        return "date"
+    if (
+        ("单日gmv" in norm_header or "gmv" in norm_header)
+        and "gmvmax" not in norm_header
+        and "gross revenue" not in norm_header
+        and "refund" not in norm_header
+    ):
+        return "gmv_local"
+    if "refund" in norm_header and "gmvmax" not in norm_header:
+        return "refund_local"
+    if "gross revenue" in norm_header and "gmvmax" not in norm_header:
+        return "gr_local"
+    if (
+        ("广告支出" in norm_header or "spend" in norm_header)
+        and "other" not in norm_header
+        and "aatm" not in norm_header
+    ):
+        return "spend_ad"
+    if "spend_other_ad" in norm_header or "aatm" in norm_header:
+        return "spend_other_ad"
+    if "gmvmax" in norm_header and "gross revenue" in norm_header:
+        return "ad_gr_ad"
+    if "归因" in norm_header or "attr_share" in norm_header:
+        return "attr_share"
+    if "is_promo" in norm_header:
+        return "is_promo"
+    return None
+
+
+def _build_column_map(header_row: tuple[Any, ...]) -> dict[str, int]:
+    """Map canonical field names to 0-based column indices from a header row."""
+    col_map: dict[str, int] = {}
+    unmatched: list[tuple[int, str]] = []
+
+    # Pass 1: exact normalized header matches
+    for idx, cell in enumerate(header_row):
+        norm = _normalize_header(cell)
+        if not norm:
+            continue
+        field = _EXACT_HEADER_MAP.get(norm)
+        if field is not None and field not in col_map:
+            col_map[field] = idx
+        elif field is None:
+            unmatched.append((idx, norm))
+
+    # Pass 2: safe fallback matching (avoids confusing gmvmax columns with local GMV/GR)
+    for idx, norm in unmatched:
+        field = _fallback_match_field(norm)
+        if field is not None and field not in col_map:
+            col_map[field] = idx
+
+    return col_map
+
+
+def _is_missing(value: object) -> bool:
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return value.strip().lower() in _MISSING_TOKENS
+    if isinstance(value, float) and math.isnan(value):
+        return True
+    return False
+
+
+def _is_blank_row(row: tuple[Any, ...]) -> bool:
+    return all(
+        cell is None or (isinstance(cell, str) and cell.strip() == "")
+        for cell in row
+    )
+
+
+def _parse_date(value: object) -> date:
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    if isinstance(value, str):
+        text = value.strip()
+        if "T" in text:
+            text = text.split("T", 1)[0]
+        elif " " in text:
+            text = text.split(" ", 1)[0]
+        try:
+            return date.fromisoformat(text)
+        except ValueError:
+            m = _DATE_SLASH_RE.match(text)
+            if m:
+                year, month, day = (int(g) for g in m.groups())
+                return date(year, month, day)
+    raise ValueError(f"Cannot parse date value: {value!r}")
+
+
+def _parse_float(value: object, field_name: str) -> float | None:
+    if _is_missing(value):
+        return None
+    if isinstance(value, bool):
+        raise ValueError(f"Invalid boolean value for numeric field {field_name}: {value!r}")
+    if isinstance(value, (int, float)):
+        num = float(value)
+    elif isinstance(value, str):
+        cleaned = value.strip().replace(",", "").replace(" ", "")
+        if cleaned.lower() in _MISSING_TOKENS:
+            return None
+        num = float(cleaned)
+    else:
+        raise ValueError(f"Cannot parse numeric field {field_name}: {value!r}")
+    if not math.isfinite(num):
+        raise ValueError(f"Non-finite value for field {field_name}: {value!r}")
+    return num
+
+
+def _parse_attr_share(value: object) -> float | None:
+    if _is_missing(value):
+        return None
+    if isinstance(value, str):
+        text = value.strip()
+        if text.endswith("%"):
+            pct = _parse_float(text[:-1], "attr_share")
+            return None if pct is None else pct / 100.0
+    return _parse_float(value, "attr_share")
+
+
+def _parse_is_promo(value: object) -> int:
+    if _is_missing(value):
+        return 0
+    if isinstance(value, bool):
+        return 1 if value else 0
+    if isinstance(value, (int, float)):
+        if value in (0, 0.0):
+            return 0
+        if value in (1, 1.0):
+            return 1
+        raise ValueError(f"is_promo must be 0 or 1, got {value!r}")
+    if isinstance(value, str):
+        norm = value.strip().lower()
+        if norm in ("1", "true", "yes", "promo", "大促"):
+            return 1
+        if norm in ("0", "false", "no", "normal", "日常", "非大促"):
+            return 0
+    raise ValueError(f"Cannot parse is_promo value: {value!r}")
+
+
+def _cell_at(row: tuple[Any, ...], idx: int | None) -> Any:
+    if idx is None or idx >= len(row):
+        return None
+    return row[idx]
+
+
+def _select_authorized_sheet(sheetnames: list[str]) -> str:
+    for preferred in _PREFERRED_SHEETS:
+        for name in sheetnames:
+            if name.strip() == preferred and name.strip() not in TIER3_FORBIDDEN_SHEETS:
+                return name
+    for name in sheetnames:
+        stripped = name.strip()
+        if stripped not in TIER3_FORBIDDEN_SHEETS and stripped not in _DOCUMENTATION_SHEETS:
+            return name
+    raise ValueError(
+        f"No authorized Tier 1/2 sheet found in workbook sheets: {sheetnames!r}"
+    )
+
+
+class ExcelCsvAdapter:
+    """Adapter for authorized Excel daily tables and CSV promo calendars."""
+
+    def load(
+        self,
+        file_path: str | Path,
+        sheet_name: str | None = None,
+        store_id: str = "Store_Raw",
+        local_currency: str = "VND",
+        ad_currency: str = "USD",
+    ) -> tuple[RawCanonicalTable, IngestAudit]:
+        """Protocol entrypoint delegating to :meth:`load_excel`."""
+        return self.load_excel(
+            file_path=file_path,
+            sheet_name=sheet_name,
+            store_id=store_id,
+            local_currency=local_currency,
+            ad_currency=ad_currency,
+        )
+
+    def load_excel(
+        self,
+        file_path: str | Path,
+        sheet_name: str | None = None,
+        store_id: str = "Store_Raw",
+        local_currency: str = "VND",
+        ad_currency: str = "USD",
+    ) -> tuple[RawCanonicalTable, IngestAudit]:
+        """Load an authorized Tier 1/2 Excel sheet into a tau-free ``RawCanonicalTable``.
+
+        Raises ``Tier3SheetForbiddenError`` BEFORE opening or reading any cell if
+        ``sheet_name`` targets a forbidden Tier 3 sheet.
+        """
+        if sheet_name is not None and sheet_name.strip() in TIER3_FORBIDDEN_SHEETS:
+            raise Tier3SheetForbiddenError(
+                f"Access to Tier 3 forbidden sheet {sheet_name!r} is strictly prohibited."
+            )
+
+        path = Path(file_path)
+        wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+        try:
+            skipped_tier3_sheets = [
+                name for name in wb.sheetnames if name.strip() in TIER3_FORBIDDEN_SHEETS
+            ]
+
+            if sheet_name is None:
+                target_name = _select_authorized_sheet(list(wb.sheetnames))
+            else:
+                if sheet_name not in wb.sheetnames:
+                    raise ValueError(
+                        f"Sheet {sheet_name!r} not found in {path}. "
+                        f"Available sheets: {wb.sheetnames!r}"
+                    )
+                target_name = sheet_name
+
+            if target_name.strip() in TIER3_FORBIDDEN_SHEETS:
+                raise Tier3SheetForbiddenError(
+                    f"Access to Tier 3 forbidden sheet {target_name!r} is strictly prohibited."
+                )
+
+            ws = wb[target_name]
+            row_iter = ws.iter_rows(values_only=True)
+            header_row = next(row_iter, None)
+            if header_row is None:
+                raise ValueError(f"Sheet {target_name!r} in {path} is empty.")
+
+            col_map = _build_column_map(header_row)
+            if "date" not in col_map:
+                raise ValueError(
+                    f"Required 'date' column not found in sheet {target_name!r} headers: {header_row!r}"
+                )
+            if "gmv_local" not in col_map:
+                raise ValueError(
+                    f"Required 'gmv_local' column not found in sheet {target_name!r} headers: {header_row!r}"
+                )
+
+            missing_optional_columns = [
+                col for col in _OPTIONAL_CANONICAL_COLUMNS if col not in col_map
+            ]
+
+            rows: list[CanonicalDailyRow] = []
+            for raw_row in row_iter:
+                if _is_blank_row(raw_row):
+                    continue
+
+                raw_date = _cell_at(raw_row, col_map["date"])
+                if _is_missing(raw_date):
+                    # Skip rows that have no values in any mapped column
+                    if all(_is_missing(_cell_at(raw_row, idx)) for idx in col_map.values()):
+                        continue
+                    raise ValueError(f"Encountered non-blank row with missing date: {raw_row!r}")
+
+                parsed_date = _parse_date(raw_date)
+                gmv_local = _parse_float(_cell_at(raw_row, col_map["gmv_local"]), "gmv_local")
+                if gmv_local is None:
+                    raise ValueError(
+                        f"Missing required gmv_local value on {parsed_date} in {path}"
+                    )
+
+                spend_other_raw = _parse_float(
+                    _cell_at(raw_row, col_map.get("spend_other_ad")), "spend_other_ad"
+                )
+                row_obj = CanonicalDailyRow(
+                    date=parsed_date,
+                    gmv_local=gmv_local,
+                    gr_local=_parse_float(_cell_at(raw_row, col_map.get("gr_local")), "gr_local"),
+                    refund_local=_parse_float(
+                        _cell_at(raw_row, col_map.get("refund_local")), "refund_local"
+                    ),
+                    spend_ad=_parse_float(_cell_at(raw_row, col_map.get("spend_ad")), "spend_ad"),
+                    spend_other_ad=0.0 if spend_other_raw is None else spend_other_raw,
+                    ad_gr_ad=_parse_float(_cell_at(raw_row, col_map.get("ad_gr_ad")), "ad_gr_ad"),
+                    attr_share=_parse_attr_share(_cell_at(raw_row, col_map.get("attr_share"))),
+                    is_promo=_parse_is_promo(_cell_at(raw_row, col_map.get("is_promo"))),
+                )
+                rows.append(row_obj)
+        finally:
+            wb.close()
+
+        rows.sort(key=lambda r: r.date)
+        table = RawCanonicalTable(
+            store_id=store_id,
+            local_currency=local_currency,
+            ad_currency=ad_currency,
+            rows=rows,
+        )
+        audit = IngestAudit(
+            source_files=[str(file_path)],
+            rows_loaded=len(rows),
+            skipped_tier3_sheets=skipped_tier3_sheets,
+            missing_optional_columns=missing_optional_columns,
+        )
+        return table, audit
+
+    def load_promo_calendar(self, csv_path: str | Path) -> dict[date, int]:
+        """Load an exogenous promo calendar CSV.
+
+        Decodes strictly with ``utf-8-sig`` first and falls back to ``gbk`` only on
+        ``UnicodeDecodeError`` so UTF-8 Chinese labels (e.g. ``'大促'``) are never mojibaked.
+        Completely ignores ``spend_lo`` and ``spend_hi`` columns.
+        """
+        raw_bytes = Path(csv_path).read_bytes()
+        try:
+            text = raw_bytes.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = raw_bytes.decode("gbk")
+
+        reader = csv.DictReader(io.StringIO(text))
+        if reader.fieldnames is None:
+            return {}
+
+        norm_fields = {_normalize_header(f): f for f in reader.fieldnames if f is not None}
+        date_key = norm_fields.get("date") or norm_fields.get("日期")
+        if date_key is None:
+            raise ValueError(
+                f"Promo calendar {csv_path} missing required 'date' column. "
+                f"Headers: {reader.fieldnames!r}"
+            )
+        day_type_key = norm_fields.get("day_type")
+        is_promo_key = norm_fields.get("is_promo")
+
+        promo_map: dict[date, int] = {}
+        for row in reader:
+            raw_date = row.get(date_key)
+            if _is_missing(raw_date):
+                continue
+            d = _parse_date(raw_date)
+
+            flag = 1
+            if is_promo_key is not None and not _is_missing(row.get(is_promo_key)):
+                flag = _parse_is_promo(row.get(is_promo_key))
+            elif day_type_key is not None:
+                raw_type = row.get(day_type_key)
+                norm_type = "" if raw_type is None else raw_type.strip().lower()
+                if norm_type in ("", "promo", "大促", "1"):
+                    flag = 1
+                else:
+                    flag = 0
+
+            if d in promo_map:
+                promo_map[d] = max(promo_map[d], flag)
+            else:
+                promo_map[d] = flag
+
+        return promo_map
+
+    def merge_tables(
+        self,
+        tables: list[RawCanonicalTable],
+        promo_calendar: dict[date, int] | None = None,
+    ) -> RawCanonicalTable:
+        """Merge multiple canonical tables chronologically and apply an optional promo calendar."""
+        if not tables:
+            raise ValueError("Cannot merge an empty list of RawCanonicalTable objects.")
+
+        base = tables[0]
+        local_currency = base.local_currency
+        ad_currency = base.ad_currency
+
+        for t in tables[1:]:
+            if t.local_currency != local_currency or t.ad_currency != ad_currency:
+                raise ValueError(
+                    "Currency mismatch while merging tables: "
+                    f"expected ({local_currency}, {ad_currency}), "
+                    f"got ({t.local_currency}, {t.ad_currency}) for store {t.store_id!r}"
+                )
+
+        merged: dict[date, dict[str, Any]] = {}
+        optional_override_fields = (
+            "gr_local",
+            "refund_local",
+            "spend_ad",
+            "ad_gr_ad",
+            "attr_share",
+        )
+
+        for t in tables:
+            for row in t.rows:
+                if row.date not in merged:
+                    merged[row.date] = row.model_dump()
+                    continue
+
+                cur = merged[row.date]
+                cur["gmv_local"] = row.gmv_local
+                for field in optional_override_fields:
+                    val = getattr(row, field)
+                    if val is not None:
+                        cur[field] = val
+                if row.spend_other_ad != 0.0:
+                    cur["spend_other_ad"] = row.spend_other_ad
+                cur["is_promo"] = max(cur["is_promo"], row.is_promo)
+
+        if promo_calendar is not None:
+            for d, data in merged.items():
+                if d in promo_calendar:
+                    data["is_promo"] = 1 if promo_calendar[d] else 0
+
+        sorted_rows = [CanonicalDailyRow(**merged[d]) for d in sorted(merged.keys())]
+        return RawCanonicalTable(
+            store_id=base.store_id,
+            local_currency=local_currency,
+            ad_currency=ad_currency,
+            rows=sorted_rows,
+        )
+
+
+__all__ = [
+    "TIER3_FORBIDDEN_SHEETS",
+    "Tier3SheetForbiddenError",
+    "ExcelCsvAdapter",
+]
