@@ -1,6 +1,6 @@
-# ARCHITECTURE.md — 跨境电商费比决策平台单一事实源工程架构设计（v2.0）
+# ARCHITECTURE.md — 跨境电商费比决策平台单一事实源工程架构设计（v2.1）
 
-> **文档状态**：v2.0 冻结版（全面对齐 `BUSINESS_BRIEF.md` v0.4、`PROBLEM_CHARTER_v0.1.md`、`DATA_CONTRACT.md` v1.4 与 `MATH_SPEC.md` v1.5 冻结版）  
+> **文档状态**：v2.1 冻结版（全面对齐 `BUSINESS_BRIEF.md` v0.4、`PROBLEM_CHARTER_v0.1.md`、`DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.5 与 `DEV_TEST_PROTOCOL.md` v1.0）
 > **更新日期**：2026-12-25  
 > **架构核心原则**：单一事实源（SSOT）防数值打架 · 计算与展示彻底解耦 · 因果计算不泄漏 · 币种/平台/渠道可插拔 · 双语交互与脱敏内建
 
@@ -46,14 +46,17 @@ fee-ratio-decision-engine/
 │   ├── data_contract.md                 # v1.4 冻结版
 │   ├── eda_identifiability_audit.md     # v1.1 定稿
 │   ├── math_spec_v1_5.md                # v1.5 冻结版
-│   └── architecture.md                  # v2.0 冻结版（本文档）
+│   ├── architecture.md                  # v2.1 冻结版（本文档）
+│   └── DEV_TEST_PROTOCOL.md             # v1.0 冻结版（开发与测试协同治理规则）
 ├── data/
 │   ├── demo_anonymized/                 # 等比例缩放脱敏后的演示数据集（含 8–11 月纯经营侧 + 12–1 月双侧）
 │   └── promo_presets/                   # 可插拔多国大促日历模板（VN/TH/ID/MY/US 等）
 ├── src/
-│   ├── schemas/                         # Pydantic v2 强类型契约（零歧义接口）
+│   ├── schemas/                         # Pydantic v2 强类型契约（零歧义接口，无算法逻辑）
+│   │   ├── exceptions.py                # 共享领域异常（Tier3SheetForbiddenError, FxCalibrationError, InvalidDecisionDateError）
 │   │   ├── data_contract.py             # CanonicalDailyRow, StorePolicyConfig, EvaluateRequest, ScenarioOverrides
-│   │   └── snapshot.py                  # DecisionSnapshot（前后端唯一数据契约）
+│   │   ├── snapshot.py                  # DecisionSnapshot（前后端唯一数据契约）
+│   │   └── backtest.py                  # BacktestReport, OriginBacktestResult, BacktestMetricSummary
 │   ├── adapters/                        # 数据源适配器（可插拔扩展，严禁含 τ 相关计算）
 │   │   ├── base.py                      # DataSourceAdapter 抽象协议
 │   │   ├── excel_csv_adapter.py         # 手工上传解析器（含 Tier 3 脏表拒绝与多表拼接）
@@ -76,9 +79,10 @@ fee-ratio-decision-engine/
 │   ├── src/components/                  # PolicyBar, Q1Status, Q2Verdict, Q3ActionCards, Q4Pivot, L0SliderPanel, EvidenceDrawer
 │   └── src/hooks/useDecisionSnapshot.ts # 唯一状态订阅 Hook（防抖调用 /evaluate）
 └── tests/
-    ├── test_invariants.py               # 缩放不变性、多币种等价、大促质心锚定、MBB 中心化与单调性、零分母一致性
-    ├── test_fx_and_contract.py          # Tier 3 隔离、因果冷启动、8-11月 L2 无 NaN、配置币种折算、b̂1<=0 降级与 L0 交集
-    └── test_backtest_no_leakage.py      # t<=τ 零泄漏、同条件 {S_t^actual} 与同非 L0 评估集断言
+    ├── test_invariants.py               # 黑盒门禁：缩放不变性、多币种等价、大促质心锚定、MBB 中心化与单调性、零分母一致性
+    ├── test_fx_and_contract.py          # 黑盒门禁：Tier 3 隔离、因果冷启动、8-11月 L2 无 NaN、配置币种折算、b̂1<=0 降级与 L0 交集
+    ├── test_backtest_no_leakage.py      # 黑盒门禁：t<=τ 零泄漏、同条件 {S_t^actual} 与同非 L0 评估集断言
+    └── unit/                            # 白盒单测层：边界 Schema 校验与各内核模块原语/数值稳定性单测
 ```
 
 ---
@@ -98,6 +102,7 @@ fee-ratio-decision-engine/
     "target_gmv_ref": 50000.0,
     "target_gmv_currency": "USD",
     "monthly_budget_quota": 4500.0,
+    "monthly_budget_quota_ratio": null,
     "remaining_approved_cap": null,
     "budget_currency": "USD",
     "fallback_fx_rate": null,
@@ -112,7 +117,7 @@ fee-ratio-decision-engine/
   }
 }
 ```
-*(注：当 `l0_manual_scenarios` 由运营在 L0 模式或 $\hat{b}_1 \le 0$ 降级后传入时，结构为 `[{"g0": ..., "m": ...}]`，支持单点或 `{lo, mid, hi}` 三档；前端所有币种字段统一标明币种，由内核 §2.1/§2.2 折算至计价币种 $C$。)*
+*(注：① `target_gmv_currency` 与 `budget_currency` 若非空，必须属于 `{local_currency, ad_currency}`；② 显式 `monthly_budget_quota` 优先于 `monthly_budget_quota_ratio`，后者为无量纲比率，脱敏时严禁缩放；③ 当 `l0_manual_scenarios` 由运营在 L0 模式或 $\hat{b}_1 \le 0$ 降级后传入时，结构为 `[{"g0": ..., "m": ...}]`，支持单点或 `{lo, mid, hi}` 三档，其中 `g0` 与 `l0_reference_daily_spend` 均按统一引擎币种 `ad_currency` 计价（脱敏时等比例缩放），`m` 无量纲不缩放。)*
 
 ### 3.2 唯一原子输出契约：`DecisionSnapshot`（100% 对齐 `MATH_SPEC.md` v1.5）
 
@@ -308,6 +313,10 @@ fee-ratio-decision-engine/
 
 ## 6. 自动化测试与 CI 质量门禁
 
+本项目实行**双层测试治理**（详见 [DEV_TEST_PROTOCOL.md](DEV_TEST_PROTOCOL.md) v1.0 冻结版）：
+- **层 1（黑盒裁判层）**：`tests/test_invariants.py`、`tests/test_fx_and_contract.py`、`tests/test_backtest_no_leakage.py` 仅依赖 `src/schemas/` 与 4 个冻结对外入口（Ports），严禁开发期弱化或改写。
+- **层 2（白盒单测层）**：`tests/unit/` 覆盖边界 Schema 校验与各内核模块原语/数值稳定性，随模块开发同步编写与维护。
+
 | 测试模块 | 核心断言内容（直接对应 `MATH_SPEC.md` v1.5 §6） | 保障红线 |
 |---|---|---|
 | `test_invariants.py` | ① 全金额缩放 $c \in \{0.01, 3.7, 1000\}$ 比率/概率/判定误差 `< 1e-9`；② 多币种（`VND`/`THB`/`IDR`/`USD`）输出等价；③ 大促日 $\psi_t \neq 1$ 三档现状严格锚定 $\bar{G}_w \cdot \psi_t$；④ 加权中心化 MBB 满足 $|\mathbb{E}_{\text{MBB}}[\tilde{r}]| < 10^{-12}$ 且 $\hat{P}_{\text{hit}}(S)$ 全局单调；⑤ Q2 互斥完备与 Q2–Q3 非空一致性；⑥ 零总 GMV（$G_{\text{obs}}+G_{\text{rem}}=0$）无除零/NaN 且 Layer 1/2 一致；⑦ 强自然流店扩投护栏 $\max(\overline{\text{ROI}}_{\max}, \text{ROI}_{\mathcal{H}_\tau}^{\text{plat}})$ 不误杀 | 脱敏不变性、多币种泛用性、数学严格自洽、单一事实源零矛盾 |
@@ -319,12 +328,13 @@ fee-ratio-decision-engine/
 ## 7. 洁净室文档闭环、变更记录与实施路线
 
 当前全部上游规格已完整冻结对齐：
-`BUSINESS_BRIEF.md`（v0.4）→ `PROBLEM_CHARTER_v0.1.md`（v0.1）→ `DATA_CONTRACT.md`（v1.4 冻结）→ `EDA_IDENTIFIABILITY_AUDIT.md`（v1.1）→ `MATH_SPEC.md`（v1.5 冻结）→ `ARCHITECTURE.md`（v2.0 冻结）。
+`BUSINESS_BRIEF.md`（v0.4）→ `PROBLEM_CHARTER_v0.1.md`（v0.1）→ `DATA_CONTRACT.md`（v1.4 冻结）→ `EDA_IDENTIFIABILITY_AUDIT.md`（v1.1）→ `MATH_SPEC.md`（v1.5 冻结）→ `ARCHITECTURE.md`（v2.1 冻结）→ `DEV_TEST_PROTOCOL.md`（v1.0 冻结）。
 
 | 版本 | 日期 | 变更说明 | 对齐规格版本 |
 |---|---|---|---|
 | v1.0 | 2026-12-25 | 初版工程架构与 `DecisionSnapshot` 设计 | `DATA_CONTRACT.md` v1.1、`MATH_SPEC.md` v1.0 |
-| **v2.0** | 2026-12-25 | 全面对齐 v1.5 冻结规格：将因果冷启动与无泄漏汇率收归 `engine/` 防泄漏；明确 6 步无环计算 DAG（含 $\hat{b}_1 \le 0$ 降级路径）；补全 `EvaluateRequest` 契约；重写 `DecisionSnapshot`（去“乐观/保守”改按斜率 `lo/mid/hi`、补 L0 确定性与交集字段、补 `paired_coverage`/`budget_state`/`roi_guard_cap`/`status_quo_feasible`、去缩投 ROI 字段、补 Q4 三档包络与双阻断门禁）；升级前端引导流与 3 套 pytest 质量门禁 | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.5 |
+| v2.0 | 2026-12-25 | 全面对齐 v1.5 冻结规格：将因果冷启动与无泄漏汇率收归 `engine/` 防泄漏；明确 6 步无环计算 DAG（含 $\hat{b}_1 \le 0$ 降级路径）；补全 `EvaluateRequest` 契约；重写 `DecisionSnapshot`（去“乐观/保守”改按斜率 `lo/mid/hi`、补 L0 确定性与交集字段、补 `paired_coverage`/`budget_state`/`roi_guard_cap`/`status_quo_feasible`、去缩投 ROI 字段、补 Q4 三档包络与双阻断门禁）；升级前端引导流与 3 套 pytest 质量门禁 | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.5 |
+| **v2.1** | 2026-12-25 | 定稿并转正 `src/schemas/`（新增 `exceptions.py`、`backtest.py`）与 `docs/DEV_TEST_PROTOCOL.md` v1.0；在 `EvaluateRequest` 中补齐 `monthly_budget_quota_ratio`、币种集合约束与 L0 `ad_currency` 计价约定；纳入 `tests/unit/` 双层测试治理规范 | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.5、`DEV_TEST_PROTOCOL.md` v1.0 |
 
 **工程实施路线**：
 1. **Milestone A（契约 + 纯数学内核 + 单元测试）**：实现 `src/schemas/`、`src/adapters/excel_csv_adapter.py` 与 `src/engine/` 全部 6 模块，跑通 `tests/test_invariants.py` 与 `tests/test_fx_and_contract.py`。
