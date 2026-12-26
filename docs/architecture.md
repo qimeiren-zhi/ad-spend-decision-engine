@@ -1,6 +1,6 @@
-# ARCHITECTURE.md — 跨境电商费比决策平台单一事实源工程架构设计（v2.2）
+# ARCHITECTURE.md — 跨境电商费比决策平台单一事实源工程架构设计（v2.3）
 
-> **文档状态**：v2.2 冻结版（全面对齐 `BUSINESS_BRIEF.md` v0.4、`PROBLEM_CHARTER_v0.1.md`、`DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.5 与 `DEV_TEST_PROTOCOL.md` v1.0）
+> **文档状态**：v2.3 冻结版（全面对齐 `BUSINESS_BRIEF.md` v0.4、`PROBLEM_CHARTER_v0.1.md`、`DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.6 与 `DEV_TEST_PROTOCOL.md` v1.0）
 > **更新日期**：2026-12-27  
 > **架构核心原则**：单一事实源（SSOT）防数值打架 · 计算与展示彻底解耦 · 因果计算不泄漏 · 币种/平台/渠道可插拔 · 双语交互与脱敏内建
 
@@ -8,16 +8,16 @@
 
 ## 1. 架构总览、单向数据流与因果计算边界
 
-为根治旧原型“同一视图不同板块各自计算导致数字前后矛盾”的痛点，并严格保障 `MATH_SPEC.md` v1.5 的**无未来泄漏**、**脱敏缩放不变性**与**多生命周期兼容（L0/L1/L2）**，系统采用**四层单向数据流架构**：
+为根治旧原型“同一视图不同板块各自计算导致数字前后矛盾”的痛点，并严格保障 `MATH_SPEC.md` v1.6 的**无未来泄漏**、**脱敏缩放不变性**与**多生命周期兼容（L0/L1/L2）**，系统采用**四层单向数据流架构**：
 
 | 架构分层 | 职责边界 | 严禁事项（红线） |
 |---|---|---|
 | **1. 数据接入与契约层（`adapters/`）** | 解析上传的 Excel/CSV 或未来拉取平台 API；执行列映射、Tier 3 脏表拒绝与 `Pydantic` 强校验，输出未含任何依赖 $\tau$ 衍生字段的原始规范表 `RawCanonicalTable` | 严禁读取 `计算宽表`/`输入 基础设置`/`附录公司统计原表`；**严禁在接入层跨全表预计算 `is_cold_start` 或汇率**（防止 $\tau$ 滑动或回测时引入未来泄漏） |
-| **2. 纯数学决策内核（`engine/`）** | 无状态、确定性（固定随机种子）的纯 Python 计算内核，针对给定决策时点 $\tau$ 按严格无环流水线执行 `MATH_SPEC.md` v1.5 全部计算，输出唯一原子快照 **`DecisionSnapshot`** | 严禁耦合 UI 文案、语言包或数据库状态；严禁在内核外分散计算任何业务指标 |
+| **2. 纯数学决策内核（`engine/`）** | 无状态、确定性（固定随机种子）的纯 Python 计算内核，针对给定决策时点 $\tau$ 按严格无环流水线执行 `MATH_SPEC.md` v1.6 全部计算，输出唯一原子快照 **`DecisionSnapshot`** | 严禁耦合 UI 文案、语言包或数据库状态；严禁在内核外分散计算任何业务指标 |
 | **3. 薄接口与编排层（`api/`）** | 提供无状态 REST 接口（数据上传校验、实时情景重算、脱敏演示模式、条件回测导出），将 `DecisionSnapshot` 原样序列化交付前端 | 严禁在 API 层二次加工、兜底覆盖或裁剪内核输出的判定与区间 |
 | **4. 双语交互式决策前端（`web/`）** | 围绕 Q1 → Q2 → Q3 → Q4 决策流渲染引导界面、不确定性包络图与情景滑块；负责多语言（默认英文 + 中文切换）与金额格式化 | **严禁在前端 JS/TS 中重算 ROI、费比、所需消耗或达标概率**；所有数字与状态 100% 读取自同一 `DecisionSnapshot` |
 
-### 内核严格无环计算流水线（对应 `MATH_SPEC.md` v1.5 §2–§5）
+### 内核严格无环计算流水线（对应 `MATH_SPEC.md` v1.6 §2–§5）
 
 为杜绝模块串联冲突（如 D2/D4/D5/M1/R1–R3 已暴露的隐式耦合），`engine/` 内部强制按以下 6 步单向 DAG 执行，每步只消费上一步的确定输出（且全部历史切片严格截断至 $t \le \tau$）：
 
@@ -45,8 +45,8 @@ fee-ratio-decision-engine/
 │   ├── problem_charter_v0_1.md
 │   ├── data_contract.md                 # v1.4 冻结版
 │   ├── eda_identifiability_audit.md     # v1.1 定稿
-│   ├── math_spec_v1_5.md                # v1.5 冻结版
-│   ├── architecture.md                  # v2.2 冻结版（本文档）
+│   ├── math_spec_v1_6.md                # v1.6 冻结版
+│   ├── architecture.md                  # v2.3 冻结版（本文档）
 │   ├── DEV_TEST_PROTOCOL.md             # v1.0 冻结版（开发与测试协同治理规则）
 │   └── validation/
 │       ├── STRESS_TEST_AUDIT_RESPONSE.md # v1.0 脱敏公开评审响应与 v1.6 草案
@@ -70,7 +70,7 @@ fee-ratio-decision-engine/
 │   │   ├── excel_csv_adapter.py         # 手工上传解析器（含 Tier 3 脏表拒绝与多表拼接）
 │   │   ├── tiktok_api_adapter.py        # 预留：Shop Analytics + Ads Report API 接入位
 │   │   └── anonymizer.py                # 公开演示脱敏器（店铺匿名化 + 金额等比例缩放 c）
-│   ├── engine/                          # 纯数学决策内核（100% 对应 MATH_SPEC.md v1.5）
+│   ├── engine/                          # 纯数学决策内核（100% 对应 MATH_SPEC.md v1.6）
 │   │   ├── preprocess.py                # 因果冷启动标记、G_eff 与多渠道支出加总
 │   │   ├── fx_calibrator.py             # 严格 t<=τ 抗离群中位数汇率自校准 + 配置项币种折算
 │   │   ├── router.py                    # W_τ/W_τ^np 划分、G_ref 归一化尺度与 MECE 路由
@@ -127,7 +127,7 @@ fee-ratio-decision-engine/
 ```
 *(注：① `target_gmv_currency` 与 `budget_currency` 若非空，必须属于 `{local_currency, ad_currency}`；② 显式 `monthly_budget_quota` 优先于 `monthly_budget_quota_ratio`，后者为无量纲比率，脱敏时严禁缩放；③ 当 `l0_manual_scenarios` 由运营在 L0 模式或 $\hat{b}_1 \le 0$ 降级后传入时，结构为 `[{"g0": ..., "m": ...}]`，支持单点或 `{lo, mid, hi}` 三档，其中 `g0` 与 `l0_reference_daily_spend` 均按统一引擎币种 `ad_currency` 计价（脱敏时等比例缩放），`m` 无量纲不缩放。)*
 
-### 3.2 唯一原子输出契约：`DecisionSnapshot`（100% 对齐 `MATH_SPEC.md` v1.5）
+### 3.2 唯一原子输出契约：`DecisionSnapshot`（100% 对齐 `MATH_SPEC.md` v1.6）
 
 每当用户调整决策日期 $\tau$、政策参数或滑块时，后端在 `< 100ms` 内原子重算并返回完整快照，彻底消除局部刷新导致的前后矛盾：
 
@@ -264,13 +264,17 @@ fee-ratio-decision-engine/
     ]
   },
   "audit_trace": {
-    "spec_version": "1.5",
+    "spec_version": "1.6",
     "bootstrap_seed": 42,
     "bootstrap_B": 2000,
     "block_length_L": 2,
     "wls_half_life_days": 14,
     "mbb_weighting": "DECAY_BLOCK_WEIGHTED_CENTERED",
     "mbb_residual_mean_after_centering": 0.0,
+    "mbb_n_eff": 15.2,
+    "mbb_n_eff_np": 10.6,
+    "mbb_dof_scale": 1.116,
+    "mbb_hist_level_length": 11,
     "non_promo_days_used": 14,
     "promo_days_used": 6,
     "promo_multiplier_used": 1.05,
@@ -325,7 +329,7 @@ fee-ratio-decision-engine/
 - **层 1（黑盒裁判层）**：`tests/test_invariants.py`、`tests/test_fx_and_contract.py`、`tests/test_backtest_no_leakage.py` 仅依赖 `src/schemas/` 与 4 个冻结对外入口（Ports），严禁开发期弱化或改写。
 - **层 2（白盒单测层）**：`tests/unit/` 覆盖边界 Schema 校验与各内核模块原语/数值稳定性，随模块开发同步编写与维护。
 
-| 测试模块 | 核心断言内容（直接对应 `MATH_SPEC.md` v1.5 §6） | 保障红线 |
+| 测试模块 | 核心断言内容（直接对应 `MATH_SPEC.md` v1.6 §6） | 保障红线 |
 |---|---|---|
 | `test_invariants.py` | ① 全金额缩放 $c \in \{0.01, 3.7, 1000\}$ 比率/概率/判定误差 `< 1e-9`；② 多币种（`VND`/`THB`/`IDR`/`USD`）输出等价；③ 大促日 $\psi_t \neq 1$ 三档现状严格锚定 $\bar{G}_w \cdot \psi_t$；④ 加权中心化 MBB 满足 $|\mathbb{E}_{\text{MBB}}[\tilde{r}]| < 10^{-12}$ 且 $\hat{P}_{\text{hit}}(S)$ 全局单调；⑤ Q2 互斥完备与 Q2–Q3 非空一致性；⑥ 零总 GMV（$G_{\text{obs}}+G_{\text{rem}}=0$）无除零/NaN 且 Layer 1/2 一致；⑦ 强自然流店扩投护栏 $\max(\overline{\text{ROI}}_{\max}, \text{ROI}_{\mathcal{H}_\tau}^{\text{plat}})$ 不误杀 | 脱敏不变性、多币种泛用性、数学严格自洽、单一事实源零矛盾 |
 | `test_fx_and_contract.py` | ① 拒绝读取 Tier 3 原型表；② 因果冷启动精确复现 `2025-08-01`–`08-11` 且零未来泄漏；③ `attr_share < 0.20` 离群日不拉爆汇率；④ 接入 8–11 月纯经营侧历史月时 L2 本币星期回归零 `NaN`；⑤ 未配 $B_{\text{quota}}/S_{\text{cap}}$ 时默认上界取 $S_{\text{rem}}^{\text{sq}}$ 且锁定扩投/Q4；⑥ 合成无大促数据精确还原 $\hat{b}_1$ 与 $\hat{\psi}_{\text{promo}}=1.0$；⑦ $\hat{b}_1 \le 0$ 降级单点 $\Omega_{\text{L0}}=\{(\bar{G}_w,0)\}$ 且拦截扩投/Q4；⑧ L0 跨情景交集为空时判 `BORDERLINE` | 洁净室反污染、零崩溃边界、业务常识护栏 |
@@ -336,14 +340,15 @@ fee-ratio-decision-engine/
 ## 7. 洁净室文档闭环、变更记录与实施路线
 
 当前全部上游规格已完整冻结对齐：
-`BUSINESS_BRIEF.md`（v0.4）→ `PROBLEM_CHARTER_v0.1.md`（v0.1）→ `DATA_CONTRACT.md`（v1.4 冻结）→ `EDA_IDENTIFIABILITY_AUDIT.md`（v1.1）→ `MATH_SPEC.md`（v1.5 冻结）→ `ARCHITECTURE.md`（v2.2 冻结）→ `DEV_TEST_PROTOCOL.md`（v1.0 冻结）。
+`BUSINESS_BRIEF.md`（v0.4）→ `PROBLEM_CHARTER_v0.1.md`（v0.1）→ `DATA_CONTRACT.md`（v1.4 冻结）→ `EDA_IDENTIFIABILITY_AUDIT.md`（v1.1）→ `MATH_SPEC.md`（v1.6 冻结）→ `ARCHITECTURE.md`（v2.3 冻结）→ `DEV_TEST_PROTOCOL.md`（v1.0 冻结）。
 
 | 版本 | 日期 | 变更说明 | 对齐规格版本 |
 |---|---|---|---|
 | v1.0 | 2026-12-25 | 初版工程架构与 `DecisionSnapshot` 设计 | `DATA_CONTRACT.md` v1.1、`MATH_SPEC.md` v1.0 |
 | v2.0 | 2026-12-25 | 全面对齐 v1.5 冻结规格：将因果冷启动与无泄漏汇率收归 `engine/` 防泄漏；明确 6 步无环计算 DAG（含 $\hat{b}_1 \le 0$ 降级路径）；补全 `EvaluateRequest` 契约；重写 `DecisionSnapshot`（去“乐观/保守”改按斜率 `lo/mid/hi`、补 L0 确定性与交集字段、补 `paired_coverage`/`budget_state`/`roi_guard_cap`/`status_quo_feasible`、去缩投 ROI 字段、补 Q4 三档包络与双阻断门禁）；升级前端引导流与 3 套 pytest 质量门禁 | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.5 |
 | v2.1 | 2026-12-25 | 定稿并转正 `src/schemas/`（新增 `exceptions.py`、`backtest.py`）与 `docs/DEV_TEST_PROTOCOL.md` v1.0；在 `EvaluateRequest` 中补齐 `monthly_budget_quota_ratio`、币种集合约束与 L0 `ad_currency` 计价约定；纳入 `tests/unit/` 双层测试治理规范 | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.5、`DEV_TEST_PROTOCOL.md` v1.0 |
-| **v2.2** | 2026-12-27 | 补齐仓库目录树：新增脱敏公开评审目录 `docs/validation/STRESS_TEST_AUDIT_RESPONSE.md`、`scripts/generate_demo_artifacts.py`，并显式标注 gitignore 的本地隐私隔离目录（`源数据/`、`docs/validation/internal/`、`scripts/internal/`、`reports/`）；`MATH_SPEC` 仍保持 `v1.5` | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.5、`DEV_TEST_PROTOCOL.md` v1.0 |
+| v2.2 | 2026-12-27 | 补齐仓库目录树：新增脱敏公开评审目录 `docs/validation/STRESS_TEST_AUDIT_RESPONSE.md`、`scripts/generate_demo_artifacts.py`，并显式标注 gitignore 的本地隐私隔离目录（`源数据/`、`docs/validation/internal/`、`scripts/internal/`、`reports/`）；`MATH_SPEC` 仍保持 `v1.5` | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.5、`DEV_TEST_PROTOCOL.md` v1.0 |
+| **v2.3** | 2026-12-27 | 同步升级至 `MATH_SPEC.md` v1.6（两分量加权中心化 MBB + Safeguard ①/②）；在 `AuditTrace` 中追加 4 个可选向后兼容字段（`mbb_n_eff`、`mbb_n_eff_np`、`mbb_dof_scale`、`mbb_hist_level_length`），默认 `spec_version = "1.6"` | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.6、`DEV_TEST_PROTOCOL.md` v1.0 |
 
 **工程实施路线**：
 1. **Milestone A（契约 + 纯数学内核 + 单元测试）**：实现 `src/schemas/`、`src/adapters/excel_csv_adapter.py` 与 `src/engine/` 全部 6 模块，跑通 `tests/test_invariants.py` 与 `tests/test_fx_and_contract.py`。

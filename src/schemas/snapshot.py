@@ -1,7 +1,7 @@
 """
 Atomic DecisionSnapshot schema — single source of truth (SSOT) between engine, API, and frontend.
 
-Directly aligned with ARCHITECTURE.md v2.1 §3.2 and MATH_SPEC.md v1.5.
+Directly aligned with ARCHITECTURE.md v2.3 §3.2 and MATH_SPEC.md v1.6.
 """
 
 from __future__ import annotations
@@ -244,13 +244,17 @@ class Q4Pivot(BaseModel):
 class AuditTrace(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    spec_version: str = "1.5"
+    spec_version: str = "1.6"
     bootstrap_seed: int = 42
     bootstrap_B: int = Field(default=2000, gt=0)
     block_length_L: Optional[int] = Field(default=None, ge=1)
     wls_half_life_days: int = Field(default=14, gt=0)
     mbb_weighting: Optional[str] = None
     mbb_residual_mean_after_centering: Optional[FiniteFloat] = None
+    mbb_n_eff: Optional[PosFiniteFloat] = None
+    mbb_n_eff_np: Optional[PosFiniteFloat] = None
+    mbb_dof_scale: Optional[PosFiniteFloat] = None
+    mbb_hist_level_length: Optional[int] = Field(default=None, ge=1)
     non_promo_days_used: int = Field(ge=0)
     promo_days_used: int = Field(ge=0)
     promo_multiplier_used: PosFiniteFloat
