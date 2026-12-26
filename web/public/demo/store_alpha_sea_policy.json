@@ -1,0 +1,15 @@
+{
+  "store_id": "Store_Alpha_SEA",
+  "local_currency": "VND",
+  "ad_currency": "USD",
+  "target_fee_ratio": 0.1,
+  "target_gmv_ref": 40000.0,
+  "target_gmv_currency": "USD",
+  "monthly_budget_quota": null,
+  "monthly_budget_quota_ratio": null,
+  "remaining_approved_cap": null,
+  "budget_currency": null,
+  "fallback_fx_rate": null,
+  "platform_roi_cap": 20.0,
+  "deduct_refund_in_gmv": false
+}
