@@ -1,6 +1,6 @@
-"""Step 4: L2 local DOW regression, non-promo WLS, slope scenarios, promo factor & weighted centered MBB.
+"""Step 4: L2 local DOW regression, non-promo WLS, slope scenarios, promo factor & two-component MBB.
 
-Strictly aligned with MATH_SPEC.md v1.5 §4.1–§4.3.
+Strictly aligned with MATH_SPEC.md v1.6 §4.1–§4.3.
 """
 
 from __future__ import annotations
@@ -90,8 +90,58 @@ class EstimatorResult:
     psi_rem: np.ndarray  # shape (H,)
     block_length_L: Optional[int]
     mbb_residual_mean: Optional[float]
+    n_eff: Optional[float]
+    n_eff_np: Optional[float]
+    dof_scale: Optional[float]
+    hist_level_length: Optional[int]
+    r_tilde_adj: Optional[np.ndarray]  # shape (|W_tau|,)
+    level_mult: Optional[np.ndarray]  # shape (B,)
     r_tilde_paths: Optional[np.ndarray]  # shape (B, H)
     m_b: Optional[np.ndarray]  # shape (B,)
+
+
+def compute_effective_sample_size(weights: np.ndarray) -> float:
+    """Kish effective sample size N_eff = (sum w)^2 / sum(w^2), floored at 1.0."""
+    w_sum = float(np.sum(weights))
+    w_sq_sum = float(np.sum(weights * weights))
+    if w_sq_sum <= 0.0:
+        return 1.0
+    return max(1.0, (w_sum * w_sum) / w_sq_sum)
+
+
+def compute_dof_scale(n_eff: float, p_dof: int) -> float:
+    """Smooth anti-division-by-zero DOF correction factor in [1.0, sqrt(2)] (Safeguard 1)."""
+    n_val = max(1.0, float(n_eff))
+    denom = max(0.5 * n_val, n_val - float(p_dof))
+    return float(math.sqrt(n_val / denom))
+
+
+def _draw_mbb_paths(
+    r_series: np.ndarray,
+    block_l: int,
+    n_blocks: int,
+    block_probs: np.ndarray,
+    length: int,
+    rng: np.random.Generator,
+) -> np.ndarray:
+    """Draw BOOTSTRAP_B block-bootstrap residual paths of given length from shared block pool."""
+    num_draws = math.ceil(length / block_l)
+    sampled_idx = rng.choice(n_blocks, size=(BOOTSTRAP_B, num_draws), replace=True, p=block_probs)
+    offsets = np.arange(block_l)
+    pos = (sampled_idx[:, :, None] + offsets[None, None, :]).reshape(
+        BOOTSTRAP_B, num_draws * block_l
+    )[:, :length]
+    return r_series[pos]
+
+
+def evaluate_mbb_schedule_gmv(
+    g_hat_t: np.ndarray,
+    r_fut: np.ndarray,
+    level_mult: np.ndarray,
+) -> np.ndarray:
+    """Two-component MBB remaining GMV for an arbitrary daily expected-GMV schedule."""
+    daily_sum = np.maximum(0.0, (1.0 + r_fut) * g_hat_t[None, :]).sum(axis=1)
+    return level_mult * daily_sum
 
 
 def fit_l2_dow_factors(rows: list[CalibratedRow]) -> dict[int, float]:
@@ -232,6 +282,12 @@ def estimate(
             psi_rem=psi_rem_fb,
             block_length_L=None,
             mbb_residual_mean=None,
+            n_eff=None,
+            n_eff_np=None,
+            dof_scale=None,
+            hist_level_length=None,
+            r_tilde_adj=None,
+            level_mult=None,
             r_tilde_paths=None,
             m_b=None,
         )
@@ -268,7 +324,7 @@ def estimate(
         psi_promo = DEFAULT_PROMO_MULTIPLIER
         promo_source = "DEFAULT_CONFIG"
 
-    # Weighted Centered MBB on W_tau (sorted ascending)
+    # Two-component Weighted Centered MBB on W_tau (MATH_SPEC.md v1.6 §4.3)
     n_w = len(w_tau)
     psi_w = np.array(
         [
@@ -289,7 +345,6 @@ def estimate(
     block_l = min(n_w, max(2, int(math.floor(n_w ** (1.0 / 3.0) + 1e-12))))
     n_blocks = n_w - block_l + 1
 
-    # Sliding-window block means via cumulative sum or direct slices
     block_w = np.array([np.mean(w_all[j : j + block_l]) for j in range(n_blocks)], dtype=np.float64)
     block_probs = block_w / float(np.sum(block_w))
     block_r_means = np.array(
@@ -298,20 +353,26 @@ def estimate(
     r_bar_mbb = float(np.sum(block_probs * block_r_means))
     r_tilde = r_raw - r_bar_mbb
 
+    # Safeguard 1: Kish effective sample sizes & smooth DOF correction in [1.0, sqrt(2)]
+    n_eff = compute_effective_sample_size(w_all)
+    n_eff_np = compute_effective_sample_size(weights_np)
+    p_dof = 3 if promo_source == "SPEND_CONTROLLED_WLS" else 2
+    dof_scale = compute_dof_scale(n_eff, p_dof)
+    r_tilde_adj = dof_scale * r_tilde
+
     centered_block_means = np.array(
-        [np.mean(r_tilde[j : j + block_l]) for j in range(n_blocks)], dtype=np.float64
+        [np.mean(r_tilde_adj[j : j + block_l]) for j in range(n_blocks)], dtype=np.float64
     )
     mbb_residual_mean = float(np.sum(block_probs * centered_block_means))
 
+    # Safeguard 2: half-up rounding, independent block-draw reuse & multiplicative composition
+    hist_level_length = max(1, int(math.floor(n_eff_np + 0.5)))
     horizon_h = len(remaining_dates)
-    num_draws = math.ceil(horizon_h / block_l)
     rng = np.random.default_rng(BOOTSTRAP_SEED)
-    sampled_idx = rng.choice(n_blocks, size=(BOOTSTRAP_B, num_draws), replace=True, p=block_probs)
-    offsets = np.arange(block_l)
-    pos = (sampled_idx[:, :, None] + offsets[None, None, :]).reshape(
-        BOOTSTRAP_B, num_draws * block_l
-    )[:, :horizon_h]
-    r_tilde_paths = r_tilde[pos]  # (B, H)
+    r_tilde_paths = _draw_mbb_paths(r_tilde_adj, block_l, n_blocks, block_probs, horizon_h, rng)
+    r_hist = _draw_mbb_paths(r_tilde_adj, block_l, n_blocks, block_probs, hist_level_length, rng)
+    delta_level = np.mean(r_hist, axis=1)  # (B,)
+    level_mult = np.maximum(0.0, 1.0 + delta_level)  # (B,)
 
     psi_rem = np.array(
         [
@@ -320,7 +381,7 @@ def estimate(
         ],
         dtype=np.float64,
     )
-    m_b = np.maximum(0.0, 1.0 + r_tilde_paths) @ psi_rem  # (B,)
+    m_b = level_mult * (np.maximum(0.0, 1.0 + r_tilde_paths) @ psi_rem)  # (B,)
 
     return EstimatorResult(
         downgraded_to_l0=False,
@@ -339,6 +400,12 @@ def estimate(
         psi_rem=psi_rem,
         block_length_L=block_l,
         mbb_residual_mean=mbb_residual_mean,
+        n_eff=n_eff,
+        n_eff_np=n_eff_np,
+        dof_scale=dof_scale,
+        hist_level_length=hist_level_length,
+        r_tilde_adj=r_tilde_adj,
+        level_mult=level_mult,
         r_tilde_paths=r_tilde_paths,
         m_b=m_b,
     )

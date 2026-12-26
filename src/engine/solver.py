@@ -1,4 +1,4 @@
-"""Step 6: SSOT decision solver assembling the atomic DecisionSnapshot (MATH_SPEC.md v1.5 §5)."""
+"""Step 6: SSOT decision solver assembling the atomic DecisionSnapshot (MATH_SPEC.md v1.6 §5)."""
 
 from __future__ import annotations
 
@@ -54,6 +54,7 @@ from .estimator import (
     RealInterval,
     _empirical_fee_ratio_quantile,
     estimate,
+    evaluate_mbb_schedule_gmv,
     evaluate_mbb_uniform,
     format_fee_ratio,
     max_p_hit_over_intervals,
@@ -722,13 +723,18 @@ def evaluate(table: RawCanonicalTable, request: EvaluateRequest) -> DecisionSnap
                 )
             mid_gmv_val = projections_by_scenario["mid"].gmv_deterministic
         else:
-            assert est_res is not None and est_res.r_tilde_paths is not None
+            assert (
+                est_res is not None
+                and est_res.r_tilde_paths is not None
+                and est_res.level_mult is not None
+            )
             r_paths = est_res.r_tilde_paths
+            level_mult = est_res.level_mult
             tot_spend_push = obs_spend + search_cap
             for k in SCENARIO_KEYS:
                 g0_k, m_k = omega[k]
                 g_hat_t = psi_rem * (g0_k + m_k * s_push)
-                g_rem_b = np.maximum(0.0, (1.0 + r_paths) * g_hat_t[None, :]).sum(axis=1)
+                g_rem_b = evaluate_mbb_schedule_gmv(g_hat_t, r_paths, level_mult)
                 g_tot_b = obs_gmv + g_rem_b
                 p10, p50, p90 = np.quantile(g_tot_b, [0.10, 0.50, 0.90])
 
@@ -765,7 +771,7 @@ def evaluate(table: RawCanonicalTable, request: EvaluateRequest) -> DecisionSnap
     )
 
     audit_trace = AuditTrace(
-        spec_version="1.5",
+        spec_version="1.6",
         bootstrap_seed=BOOTSTRAP_SEED,
         bootstrap_B=BOOTSTRAP_B,
         block_length_L=(est_res.block_length_L if (not is_l0 and est_res is not None) else None),
@@ -773,6 +779,12 @@ def evaluate(table: RawCanonicalTable, request: EvaluateRequest) -> DecisionSnap
         mbb_weighting=("DECAY_BLOCK_WEIGHTED_CENTERED" if not is_l0 else None),
         mbb_residual_mean_after_centering=(
             est_res.mbb_residual_mean if (not is_l0 and est_res is not None) else None
+        ),
+        mbb_n_eff=(est_res.n_eff if (not is_l0 and est_res is not None) else None),
+        mbb_n_eff_np=(est_res.n_eff_np if (not is_l0 and est_res is not None) else None),
+        mbb_dof_scale=(est_res.dof_scale if (not is_l0 and est_res is not None) else None),
+        mbb_hist_level_length=(
+            est_res.hist_level_length if (not is_l0 and est_res is not None) else None
         ),
         non_promo_days_used=len(routing.w_np),
         promo_days_used=len(routing.w_p),
