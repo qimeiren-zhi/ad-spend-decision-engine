@@ -33,3 +33,8 @@ web/dist/
 .env.local
 .DS_Store
 Thumbs.db
+
+# Local validation scripts/reports containing un-anonymized raw-store outputs
+reports/
+docs/validation/internal/
+scripts/internal/

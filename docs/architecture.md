@@ -1,7 +1,7 @@
-# ARCHITECTURE.md — 跨境电商费比决策平台单一事实源工程架构设计（v2.1）
+# ARCHITECTURE.md — 跨境电商费比决策平台单一事实源工程架构设计（v2.2）
 
-> **文档状态**：v2.1 冻结版（全面对齐 `BUSINESS_BRIEF.md` v0.4、`PROBLEM_CHARTER_v0.1.md`、`DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.5 与 `DEV_TEST_PROTOCOL.md` v1.0）
-> **更新日期**：2026-12-25  
+> **文档状态**：v2.2 冻结版（全面对齐 `BUSINESS_BRIEF.md` v0.4、`PROBLEM_CHARTER_v0.1.md`、`DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.5 与 `DEV_TEST_PROTOCOL.md` v1.0）
+> **更新日期**：2026-12-27  
 > **架构核心原则**：单一事实源（SSOT）防数值打架 · 计算与展示彻底解耦 · 因果计算不泄漏 · 币种/平台/渠道可插拔 · 双语交互与脱敏内建
 
 ---
@@ -46,8 +46,16 @@ fee-ratio-decision-engine/
 │   ├── data_contract.md                 # v1.4 冻结版
 │   ├── eda_identifiability_audit.md     # v1.1 定稿
 │   ├── math_spec_v1_5.md                # v1.5 冻结版
-│   ├── architecture.md                  # v2.1 冻结版（本文档）
-│   └── DEV_TEST_PROTOCOL.md             # v1.0 冻结版（开发与测试协同治理规则）
+│   ├── architecture.md                  # v2.2 冻结版（本文档）
+│   ├── DEV_TEST_PROTOCOL.md             # v1.0 冻结版（开发与测试协同治理规则）
+│   └── validation/
+│       ├── STRESS_TEST_AUDIT_RESPONSE.md # v1.0 脱敏公开评审响应与 v1.6 草案
+│       └── internal/                    # [gitignore] 本地未脱敏压力测试方案与交接文档
+├── 源数据/                              # [gitignore] 本地原始业务数据（严禁入库或修改）
+├── reports/                             # [gitignore] 本地压力测试运行产物（report.md / summary.json）
+├── scripts/
+│   ├── generate_demo_artifacts.py       # 脱敏演示集与离线快照矩阵生成脚本
+│   └── internal/                        # [gitignore] 本地内部压力验证脚本（含 Tier 3 对照读取）
 ├── data/
 │   ├── demo_anonymized/                 # 等比例缩放脱敏后的演示数据集（含 8–11 月纯经营侧 + 12–1 月双侧）
 │   └── promo_presets/                   # 可插拔多国大促日历模板（VN/TH/ID/MY/US 等）
@@ -328,13 +336,14 @@ fee-ratio-decision-engine/
 ## 7. 洁净室文档闭环、变更记录与实施路线
 
 当前全部上游规格已完整冻结对齐：
-`BUSINESS_BRIEF.md`（v0.4）→ `PROBLEM_CHARTER_v0.1.md`（v0.1）→ `DATA_CONTRACT.md`（v1.4 冻结）→ `EDA_IDENTIFIABILITY_AUDIT.md`（v1.1）→ `MATH_SPEC.md`（v1.5 冻结）→ `ARCHITECTURE.md`（v2.1 冻结）→ `DEV_TEST_PROTOCOL.md`（v1.0 冻结）。
+`BUSINESS_BRIEF.md`（v0.4）→ `PROBLEM_CHARTER_v0.1.md`（v0.1）→ `DATA_CONTRACT.md`（v1.4 冻结）→ `EDA_IDENTIFIABILITY_AUDIT.md`（v1.1）→ `MATH_SPEC.md`（v1.5 冻结）→ `ARCHITECTURE.md`（v2.2 冻结）→ `DEV_TEST_PROTOCOL.md`（v1.0 冻结）。
 
 | 版本 | 日期 | 变更说明 | 对齐规格版本 |
 |---|---|---|---|
 | v1.0 | 2026-12-25 | 初版工程架构与 `DecisionSnapshot` 设计 | `DATA_CONTRACT.md` v1.1、`MATH_SPEC.md` v1.0 |
 | v2.0 | 2026-12-25 | 全面对齐 v1.5 冻结规格：将因果冷启动与无泄漏汇率收归 `engine/` 防泄漏；明确 6 步无环计算 DAG（含 $\hat{b}_1 \le 0$ 降级路径）；补全 `EvaluateRequest` 契约；重写 `DecisionSnapshot`（去“乐观/保守”改按斜率 `lo/mid/hi`、补 L0 确定性与交集字段、补 `paired_coverage`/`budget_state`/`roi_guard_cap`/`status_quo_feasible`、去缩投 ROI 字段、补 Q4 三档包络与双阻断门禁）；升级前端引导流与 3 套 pytest 质量门禁 | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.5 |
-| **v2.1** | 2026-12-25 | 定稿并转正 `src/schemas/`（新增 `exceptions.py`、`backtest.py`）与 `docs/DEV_TEST_PROTOCOL.md` v1.0；在 `EvaluateRequest` 中补齐 `monthly_budget_quota_ratio`、币种集合约束与 L0 `ad_currency` 计价约定；纳入 `tests/unit/` 双层测试治理规范 | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.5、`DEV_TEST_PROTOCOL.md` v1.0 |
+| v2.1 | 2026-12-25 | 定稿并转正 `src/schemas/`（新增 `exceptions.py`、`backtest.py`）与 `docs/DEV_TEST_PROTOCOL.md` v1.0；在 `EvaluateRequest` 中补齐 `monthly_budget_quota_ratio`、币种集合约束与 L0 `ad_currency` 计价约定；纳入 `tests/unit/` 双层测试治理规范 | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.5、`DEV_TEST_PROTOCOL.md` v1.0 |
+| **v2.2** | 2026-12-27 | 补齐仓库目录树：新增脱敏公开评审目录 `docs/validation/STRESS_TEST_AUDIT_RESPONSE.md`、`scripts/generate_demo_artifacts.py`，并显式标注 gitignore 的本地隐私隔离目录（`源数据/`、`docs/validation/internal/`、`scripts/internal/`、`reports/`）；`MATH_SPEC` 仍保持 `v1.5` | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.5、`DEV_TEST_PROTOCOL.md` v1.0 |
 
 **工程实施路线**：
 1. **Milestone A（契约 + 纯数学内核 + 单元测试）**：实现 `src/schemas/`、`src/adapters/excel_csv_adapter.py` 与 `src/engine/` 全部 6 模块，跑通 `tests/test_invariants.py` 与 `tests/test_fx_and_contract.py`。
