@@ -1,0 +1,332 @@
+{
+  "app": {
+    "title": "Ledgerix",
+    "subtitle": "月度广告消耗与费比决策引擎",
+    "anonymizedDemo": "脱敏演示",
+    "dataSource": {
+      "demo": "演示",
+      "uploaded": "已上传"
+    },
+    "connection": {
+      "live": "在线 API",
+      "offline": "离线演示"
+    },
+    "layout": {
+      "label": "视图",
+      "flow": "流程 Flow",
+      "bento": "看板 Bento"
+    },
+    "offlineSnappedNotice": "离线模式：已自动匹配最近的预计算快照（{{key}}）。",
+    "offlineOverrideNote": "实时调整参数需连接在线 API，当前展示预计算静态快照。",
+    "loading": "正在更新预测…",
+    "noSnapshot": "暂无可用的决策快照。",
+    "retry": "重试",
+    "dismiss": "关闭"
+  },
+  "policyBar": {
+    "decisionDate": "决策日期",
+    "targetFeeRatio": "目标费比",
+    "monthlyBudgetQuota": "月度预算",
+    "remainingApprovedCap": "剩余审批额度",
+    "fallbackFxRate": "手动汇率（本币/广告币）",
+    "fallbackFxHint": "已启用汇率回退，如本币价格波动请手动填入即期汇率",
+    "unsetPlaceholder": "自动",
+    "upload": "上传",
+    "methodology": "证据",
+    "language": "EN",
+    "daysRemaining": "剩 {{remaining}}/{{total}} 天",
+    "demoBadge": "演示",
+    "uploadedBadge": "已上传"
+  },
+  "enums": {
+    "tier": {
+      "L0": "L0 · 手动工况",
+      "L1": "L1 · 短历史",
+      "L2": "L2 · 完整历史"
+    },
+    "verdict": {
+      "FEASIBLE": "预计达标",
+      "BORDERLINE": "临界吃紧",
+      "INFEASIBLE": "难以达标"
+    },
+    "verdictShort": {
+      "FEASIBLE": "可行",
+      "BORDERLINE": "临界",
+      "INFEASIBLE": "不可行"
+    },
+    "scenario": {
+      "lo": "保守放量弹性",
+      "mid": "基准放量弹性",
+      "hi": "乐观放量弹性"
+    },
+    "scenarioShort": {
+      "lo": "保守",
+      "mid": "基准",
+      "hi": "乐观"
+    },
+    "regime": {
+      "A": "缩投或停投可降费比",
+      "B": "扩投可摊薄费比",
+      "C1": "停投可守住上限",
+      "C2": "费比无收敛上限"
+    },
+    "action": {
+      "STOP": "停投保底",
+      "THROTTLE": "缩投控费",
+      "SCALE": "扩投拉回"
+    },
+    "actionSubtitle": {
+      "STOP": "暂停剩余天数广告消耗以守住费比",
+      "THROTTLE": "在安全预算窗口内下调日均消耗",
+      "SCALE": "仅在平台 ROI 达标前提下加大投放"
+    },
+    "fxMethod": {
+      "SAME_CURRENCY": "同币种 (1:1)",
+      "ROBUST_MEDIAN_NATIVE": "原生中位数汇率",
+      "FALLBACK_PREV_MONTH": "上月汇率回退",
+      "FALLBACK_USER_RATE": "手动填入汇率"
+    },
+    "l0Reason": {
+      "INSUFFICIENT_NON_PROMO_DAYS": "常规非大促历史天数不足",
+      "ZERO_SPEND_VARIATION": "历史日消耗缺乏波动",
+      "NON_POSITIVE_SLOPE": "历史放量弹性持平或为负"
+    },
+    "q4Blocked": {
+      "BUDGET_UNCONFIRMED_OR_ZERO": "未确认剩余可用预算额度",
+      "ZERO_MARGINAL_RETURN": "当前假设增量放量为零"
+    },
+    "promoSource": {
+      "SPEND_CONTROLLED_WLS": "控消耗加权回归",
+      "DEFAULT_CONFIG": "默认配置 (1.0)",
+      "USER_OVERRIDE": "用户覆盖"
+    },
+    "friction": {
+      "COLD_START_RISK_GT_5D": "冷启动风险（停投 >5 天）",
+      "LOW_SPEND_NO_ROI_GUARDRAIL": "低消耗段无 ROI 护栏",
+      "SCALE_BLOCKED_ZERO_SLOPE": "放量弹性为零，暂不可扩投",
+      "SCALE_LOCKED_UNCONFIRMED_BUDGET": "请先确认预算上限解锁扩投",
+      "EXCEEDS_SEARCH_CAP": "超出剩余可用预算上限",
+      "EXCEEDS_SOFT_BUDGET_APPROVAL_REQUIRED": "超出月度预算，需审批追加",
+      "ROI_JUMP_GT_20PCT_RISK": "需平台 ROI 上跳超 20%"
+    },
+    "q2Reason": {
+      "FEASIBLE_WITHIN_SOFT_BUDGET": "在剩余月度预算内，按当前把握要求可达成目标费比。",
+      "BORDERLINE_SENSITIVE_OR_APPROVAL_NEEDED": "不同放量弹性假设下较敏感，或需追加审批预算。",
+      "INFEASIBLE_ALL_SCENARIOS": "三档放量弹性在当前预算和 ROI 限制下均无法达标。",
+      "L0_COMMON_FEASIBLE": "全部手动假设下存在共同安全的剩余消耗区间。",
+      "L0_PARTIAL_SCENARIO_FEASIBLE": "仅部分手动假设达标，不存在同时满足全部假设的消耗值。",
+      "L0_INFEASIBLE": "当前手动假设无法达成目标费比。"
+    },
+    "q4Trigger": {
+      "AUTO_INFEASIBLE": "推荐转向方案",
+      "OPTIONAL_IF_ABANDON_RATIO": "转向冲 GMV 蓄水",
+      "NOT_TRIGGERED": "未触发"
+    },
+    "model": {
+      "baseline0": "Baseline 0（现状外推）",
+      "baseline1": "Baseline 1（简单均值）",
+      "proposed": "Proposed v1.6"
+    }
+  },
+  "q1": {
+    "stepLabel": "01 · 当前表现",
+    "title": "当前节奏与口径折算",
+    "subtitle": "将平台广告 ROI 折算还原为公司考核费比。",
+    "obsSpend": "累计已耗",
+    "obsGmv": "累计 GMV",
+    "obsFeeRatio": "公司考核费比",
+    "targetFeeRatio": "目标费比",
+    "pairedCoverage": "有效对齐天数：{{paired}}/{{total}} 天",
+    "partialCoverageBadge": "对齐 {{paired}}/{{total}} 天",
+    "bridgeTitle": "平台广告 ROI → 公司考核费比",
+    "bridgePlatRoi": "平台广告 ROI",
+    "bridgeSubsidy": "补贴折损系数",
+    "bridgeAttr": "广告归因占比",
+    "bridgeKappa": "口径折算系数",
+    "bridgeCompanyFee": "公司考核费比",
+    "projectionTitle": "按当前节奏预测",
+    "remSpendPlan": "计划剩余消耗",
+    "hitProb": "维持现状达标把握",
+    "noProbInterval": "手动情景区间",
+    "detRange": "预测费比范围",
+    "likelyRange": "大概率波动范围",
+    "waterfallTitle": "预算与节奏瀑布图",
+    "waterfallSpent": "累计已耗",
+    "waterfallSoftRem": "软预算剩余",
+    "waterfallPaceRem": "按当前节奏剩耗",
+    "waterfallCap": "审批上限",
+    "waterfallQuota": "月度总预算",
+    "waterfallNote": "严格取自快照数值 · 悬停查看精确金额",
+    "gmvTrendTitle": "当月累计日度 GMV 趋势",
+    "gmvTrendSubtitle": "截至 {{date}} 的日度店铺 GMV · 亮色节点为大促日",
+    "gmvPeakLabel": "峰值",
+    "gmvPromoLabel": "大促日",
+    "replayHint": "点击图表重播动画",
+    "chartLegendP10": "偏低 (P10)",
+    "chartLegendP50": "中位 (P50)",
+    "chartLegendP90": "偏高 (P90)",
+    "chartLegendTarget": "目标费比",
+    "chartLegendDetLow": "下界",
+    "chartLegendDetHigh": "上界",
+    "chartRangeLabel": "预测费比",
+    "axisFeeRatio": "费比 (%)",
+    "vsTarget": "对比目标",
+    "insightHeading": "投放效率与节奏"
+  },
+  "q2": {
+    "stepLabel": "02 · 达标判断",
+    "title": "月底还能达标吗？",
+    "activeThreshold": "达标把握门槛",
+    "activeScenario": "当前评估口径",
+    "pHitSoftBase": "基准预算达标把握",
+    "bestPHitAll": "全额度最优把握",
+    "stopHeadroom": "停投安全余量",
+    "guardrailCap": "ROI 护栏上限",
+    "highSpendRoi": "高消耗平台 ROI",
+    "fxWarningTitle": "已启用汇率回退",
+    "fxWarningBody": "当前使用 {{method}}。如本币价格有波动，请在顶部栏填入手动汇率。",
+    "scenarioMatrixTitle": "三档放量弹性达标把握",
+    "l0IntersectionTitle": "手动假设交集检查",
+    "l0CommonYes": "全部手动假设下存在共同安全消耗区间",
+    "l0CommonNo": "不存在同时满足全部手动假设的单一消耗值",
+    "l0ReasonLabel": "进入手动模式原因",
+    "hitProbLabel": "达标把握",
+    "l0Panel": {
+      "title": "手动基线与放量弹性调节",
+      "subtitle": "输入无广告时的日均基础 GMV 与每多花 1 元广告预期带来的增量 GMV。",
+      "g0Label": "基础日均 GMV",
+      "mLabel": "单位广告增量 GMV",
+      "refDailySpend": "参考日均消耗（可选）",
+      "refBounds": "建议弹性区间：{{min}} – {{max}}",
+      "apply": "更新预测",
+      "reset": "重置",
+      "offlineDisabled": "手动实时试算需连接在线 API。"
+    }
+  },
+  "q3": {
+    "stepLabel": "03 · 执行选项",
+    "title": "停投保底 / 缩投控费 / 扩投拉回",
+    "statusQuoOk": "按当前投放节奏即可达标，无需紧急调整。",
+    "statusQuoWarnTitle": "需要调整：按当前节奏将超出目标费比",
+    "statusQuoWarnBody": "请选择下方可行的「缩投控费」或「停投保底」方案，将月底费比拉回目标内。",
+    "feasible": "可行",
+    "infeasible": "不可行",
+    "spendRange": "安全剩余消耗范围",
+    "recommendedSpend": "建议消耗金额",
+    "dailyAvg": "日均消耗",
+    "projectedFee": "大概率波动范围",
+    "deterministicFee": "预计费比",
+    "hitProb": "达标把握",
+    "reqPlatRoi": "所需平台 ROI",
+    "noOption": "当前预算或 ROI 限制下暂不可用",
+    "effectiveScenario": "评估情景",
+    "noneFriction": "无操作风险提示"
+  },
+  "q4": {
+    "stepLabel": "04 · 冲刺蓄水",
+    "title": "转向冲 GMV 蓄水",
+    "expand": "转向冲 GMV 蓄水",
+    "collapse": "收起方案",
+    "optionalHint": "若决定放宽费比考核目标，可查看剩余已审批预算如何冲刺 GMV 增量。",
+    "autoExpandedBadge": "推荐转向方案",
+    "approvedCap": "已审批预算上限",
+    "targetGmvProgress": "GMV 目标进度",
+    "blockedBudgetTitle": "请先确认预算上限",
+    "blockedBudgetBody": "请在顶部栏输入大于 0 的月度预算或剩余审批额度，即可解锁日度投放分配方案。",
+    "blockedZeroSlopeTitle": "当前假设增量放量为零",
+    "blockedZeroSlopeBody": "当额外投放假设不带来新增成交时，系统暂不生成冲 GMV 分配方案。",
+    "allocationChartTitle": "日度预算分配计划",
+    "allocationChartSubtitle": "高亮圆点代表大促/峰值日 · 点击图表重播动画",
+    "allocationSpend": "当日预算",
+    "allocationPsi": "日度权重",
+    "promoPeakTag": "峰值日",
+    "scenarioTableTitle": "三档放量弹性 GMV 与费比预测",
+    "colScenario": "放量情景",
+    "colGmv": "GMV 预测区间",
+    "colFeeRatio": "预计费比",
+    "colDetGmv": "预计 GMV",
+    "colDetFee": "预计费比",
+    "primaryBadge": "基准",
+    "noPlan": "未生成日度预算分配计划。"
+  },
+  "evidence": {
+    "drawerTitle": "方法论、回测证据与审计追踪",
+    "drawerSubtitle": "透明的验证指标与内核参数收纳在此处，避免干扰日常投放决策。",
+    "close": "关闭",
+    "backtestSection": "同条件滚动回测",
+    "backtestPeriod": "回测周期：{{year}}-{{month}} · 展示币种：{{currency}}",
+    "commonOriginsNote": "公共非 L0 评估原点：{{count}} 个（{{list}}）",
+    "l0OriginsNote": "单独标注的 L0 触发原点：{{list}}",
+    "l0OriginsNone": "单独标注的 L0 触发原点：无",
+    "colModel": "模型",
+    "colOrigins": "原点数 (n)",
+    "colMae": "MAE (pp)",
+    "colRmse": "RMSE (pp)",
+    "errorChartTitle": "各原点绝对误差对比（百分点）",
+    "errorChartSubtitle": "空心点为 L0 触发原点 · 点击图表重播动画",
+    "originPrefix": "第 ",
+    "l0Marker": "L0",
+    "auditSection": "内核技术审计追踪",
+    "specVersion": "规格版本",
+    "bootstrapB": "Bootstrap 次数 (B)",
+    "bootstrapSeed": "随机种子",
+    "blockLengthL": "MBB 分块长度 (L)",
+    "wlsHalfLife": "WLS 半衰期（天）",
+    "mbbWeighting": "MBB 加权方式",
+    "mbbNEff": "Kish N_eff（全部）",
+    "mbbNEffNp": "Kish N_eff（非大促）",
+    "mbbDofScale": "c_dof 修正系数",
+    "mbbHistLen": "历史水平序列长度",
+    "mbbResidualMean": "中心化残差均值",
+    "nonPromoDays": "非大促样本天数",
+    "promoDays": "大促样本天数",
+    "promoMult": "大促系数 (ψ̂)",
+    "promoSource": "大促系数来源",
+    "wlsSlopeRaw": "WLS 原始斜率",
+    "wlsSlopeClipped": "WLS 截断斜率",
+    "slopeMaxCap": "斜率上限",
+    "fxRate": "校准汇率",
+    "fxMethod": "汇率方法",
+    "fxDays": "汇率有效天数",
+    "caveatsSection": "验证边界与诚实说明",
+    "caveatSingleStore": "单店单月案例验证：回测指标仅反映单一脱敏东南亚店铺单月数据，跨店外推前需进一步多店验证。",
+    "caveatTransition": "跨月结构切换滞后：月初原点依赖上月季节性基准，在突发大促或自然流骤变时可能存在短时滞后。",
+    "caveatEndogeneity": "观测内生性说明：历史日消耗受运营主观调控影响，WLS 斜率反映的是历史观测关联而非随机试验因果增量。"
+  },
+  "upload": {
+    "title": "上传店铺数据",
+    "subtitle": "导入 Excel (.xlsx) 或 CSV 日度明细表；系统自动拦截受限 Tier 3 原型表。",
+    "fileLabel": "日度数据文件（.xlsx 或 .csv）",
+    "filePlaceholder": "选择文件…",
+    "localCurrency": "本币代码（GMV）",
+    "adCurrency": "广告币代码（消耗）",
+    "dateFormat": "日期格式",
+    "dateFormatAuto": "自动 ISO (YYYY-MM-DD)",
+    "dateFormatUS": "美式 (%m/%d/%Y)",
+    "dateFormatEU": "欧式 (%d/%m/%Y)",
+    "promoPreset": "大促日历预设（可选）",
+    "promoPresetNone": "不使用（按文件列或全部常规日）",
+    "presets": {
+      "vn_sea_promo_preset": "越南（东南亚双日大促）",
+      "th_sea_promo_preset": "泰国（东南亚双日大促）",
+      "id_sea_promo_preset": "印度尼西亚（东南亚双日大促）",
+      "us_promo_preset": "美国（主要零售大促）"
+    },
+    "customPromoFile": "自定义大促 CSV（可选）",
+    "sheetName": "Excel 工作表名称（可选）",
+    "sheetNamePlaceholder": "默认首个有效工作表",
+    "submit": "校验并加载",
+    "validating": "校验中…",
+    "cancel": "取消",
+    "resetToDemo": "恢复演示数据",
+    "missingFile": "请先选择 .xlsx 或 .csv 文件。",
+    "offlineUploadNote": "上传校验需要连接在线 API 服务。"
+  },
+  "errors": {
+    "TIER3_SHEET_FORBIDDEN": "已触发洁净室安全拦截：禁止导入 Tier 3 原型表，请仅导出原始日度明细列。",
+    "FX_CALIBRATION_FAILED": "当前窗口无法自动校准汇率，请在顶部栏手动输入汇率。",
+    "INVALID_DECISION_DATE": "所选决策日期不在当前数据集的有效窗口内。",
+    "UPLOAD_VALIDATION_FAILED": "上传文件未通过校验，请检查必填列、日期格式和数值。",
+    "NETWORK_OFFLINE": "无法连接在线 API，已自动切换至离线演示快照。"
+  }
+}

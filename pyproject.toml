@@ -13,6 +13,7 @@ dependencies = [
     "openpyxl",
     "fastapi",
     "uvicorn",
+    "python-multipart",
 ]
 
 [project.optional-dependencies]

@@ -1,6 +1,6 @@
-# ARCHITECTURE.md — 跨境电商费比决策平台单一事实源工程架构设计（v2.3）
+# ARCHITECTURE.md — 跨境电商费比决策平台单一事实源工程架构设计（v2.4）
 
-> **文档状态**：v2.3 冻结版（全面对齐 `BUSINESS_BRIEF.md` v0.4、`PROBLEM_CHARTER_v0.1.md`、`DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.6 与 `DEV_TEST_PROTOCOL.md` v1.0）
+> **文档状态**：v2.4 冻结版（全面对齐 `BUSINESS_BRIEF.md` v0.4、`PROBLEM_CHARTER_v0.1.md`、`DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.6 与 `DEV_TEST_PROTOCOL.md` v1.0）
 > **更新日期**：2026-12-27  
 > **架构核心原则**：单一事实源（SSOT）防数值打架 · 计算与展示彻底解耦 · 因果计算不泄漏 · 币种/平台/渠道可插拔 · 双语交互与脱敏内建
 
@@ -46,7 +46,7 @@ fee-ratio-decision-engine/
 │   ├── data_contract.md                 # v1.4 冻结版
 │   ├── eda_identifiability_audit.md     # v1.1 定稿
 │   ├── math_spec_v1_6.md                # v1.6 冻结版
-│   ├── architecture.md                  # v2.3 冻结版（本文档）
+│   ├── architecture.md                  # v2.4 冻结版（本文档）
 │   ├── DEV_TEST_PROTOCOL.md             # v1.0 冻结版（开发与测试协同治理规则）
 │   └── validation/
 │       ├── STRESS_TEST_AUDIT_RESPONSE.md # v1.0 脱敏公开评审响应与 v1.6 草案
@@ -81,16 +81,32 @@ fee-ratio-decision-engine/
 │   │   ├── baselines.py                 # 同条件输入 {S_t^actual} 的 Baseline 0 与 Baseline 1
 │   │   └── rolling_backtest.py          # 严格 t<=τ 条件滚动回测（含 L0 原点单独标注与同集汇总）
 │   └── api/
-│       └── main.py                      # FastAPI 薄接口层（/validate, /evaluate, /backtest, /demo）
-├── web/                                 # 双语交互式决策前端（React 18 + TypeScript）
+│       ├── schemas.py                   # API 边界 Pydantic v2 请求/响应契约
+│       └── main.py                      # FastAPI 薄接口层（/health, /validate, /evaluate, /backtest, /demo, /promo-presets）
+├── web/                                 # 双语交互式决策前端（React 18 + TypeScript + Urbanist / Lieflat SVG）
+│   ├── public/demo/                     # 静态脱敏演示与离线快照资源（零冷启动回退模式）
+│   ├── src/theme/                       # customTokens.ts（锁定自定义高对比配色与动效常量）
+│   ├── src/types/                       # 与 DecisionSnapshot / BacktestReport / API 严格对齐的 TS 类型
+│   ├── src/services/                    # api.ts（后端 API 调用封装与离线快照回退加载器）
 │   ├── src/locales/                     # en.json（默认英文） / zh.json（中文）
-│   ├── src/components/                  # PolicyBar, Q1Status, Q2Verdict, Q3ActionCards, Q4Pivot, L0SliderPanel, EvidenceDrawer
+│   ├── src/components/
+│   │   ├── charts/                      # useChartReveal, F9RungWaterfallChart, F3HairlineAreaChart, L3BarcodeLollipopChart, F2HairlineLineChart, StatusQuoRangeChart
+│   │   ├── PolicyBar.tsx                # 粘性玻璃顶栏（无灵动岛）+ Flow | Bento 视图切换
+│   │   ├── UploadModal.tsx              # Excel/CSV 上传校验与大促预设弹窗
+│   │   ├── Q1Status.tsx                 # Q1 当前节奏与双口径折算
+│   │   ├── Q2Verdict.tsx                # Q2 达标可行性判定与三档放量弹性概率
+│   │   ├── L0SliderPanel.tsx            # L0 手动基线与放量弹性调节面板
+│   │   ├── Q3ActionCards.tsx            # Q3 停投/缩投/扩投动作对比（req_plat_roi 仅在扩投显示）
+│   │   ├── Q4Pivot.tsx                  # Q4 转向冲 GMV 蓄水与日度分配计划
+│   │   ├── EvidenceDrawer.tsx           # 折叠抽屉：方法论、F2 回测误差对比与审计追踪
+│   │   ├── FlowDashboard.tsx            # 01→02→03→04 引导流布局（默认）
+│   │   └── BentoDashboard.tsx           # Ledgerix 风格双行非对称 Bento 看板布局
 │   └── src/hooks/useDecisionSnapshot.ts # 唯一状态订阅 Hook（防抖调用 /evaluate）
 └── tests/
     ├── test_invariants.py               # 黑盒门禁：缩放不变性、多币种等价、大促质心锚定、MBB 中心化与单调性、零分母一致性
     ├── test_fx_and_contract.py          # 黑盒门禁：Tier 3 隔离、因果冷启动、8-11月 L2 无 NaN、配置币种折算、b̂1<=0 降级与 L0 交集
     ├── test_backtest_no_leakage.py      # 黑盒门禁：t<=τ 零泄漏、同条件 {S_t^actual} 与同非 L0 评估集断言
-    └── unit/                            # 白盒单测层：边界 Schema 校验与各内核模块原语/数值稳定性单测
+    └── unit/                            # 白盒单测层：边界 Schema 校验、适配器、API 契约（test_api.py）与内核原语单测
 ```
 
 ---
@@ -340,7 +356,7 @@ fee-ratio-decision-engine/
 ## 7. 洁净室文档闭环、变更记录与实施路线
 
 当前全部上游规格已完整冻结对齐：
-`BUSINESS_BRIEF.md`（v0.4）→ `PROBLEM_CHARTER_v0.1.md`（v0.1）→ `DATA_CONTRACT.md`（v1.4 冻结）→ `EDA_IDENTIFIABILITY_AUDIT.md`（v1.1）→ `MATH_SPEC.md`（v1.6 冻结）→ `ARCHITECTURE.md`（v2.3 冻结）→ `DEV_TEST_PROTOCOL.md`（v1.0 冻结）。
+`BUSINESS_BRIEF.md`（v0.4）→ `PROBLEM_CHARTER_v0.1.md`（v0.1）→ `DATA_CONTRACT.md`（v1.4 冻结）→ `EDA_IDENTIFIABILITY_AUDIT.md`（v1.1）→ `MATH_SPEC.md`（v1.6 冻结）→ `ARCHITECTURE.md`（v2.4 冻结）→ `DEV_TEST_PROTOCOL.md`（v1.0 冻结）。
 
 | 版本 | 日期 | 变更说明 | 对齐规格版本 |
 |---|---|---|---|
@@ -349,6 +365,7 @@ fee-ratio-decision-engine/
 | v2.1 | 2026-12-25 | 定稿并转正 `src/schemas/`（新增 `exceptions.py`、`backtest.py`）与 `docs/DEV_TEST_PROTOCOL.md` v1.0；在 `EvaluateRequest` 中补齐 `monthly_budget_quota_ratio`、币种集合约束与 L0 `ad_currency` 计价约定；纳入 `tests/unit/` 双层测试治理规范 | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.5、`DEV_TEST_PROTOCOL.md` v1.0 |
 | v2.2 | 2026-12-27 | 补齐仓库目录树：新增脱敏公开评审目录 `docs/validation/STRESS_TEST_AUDIT_RESPONSE.md`、`scripts/generate_demo_artifacts.py`，并显式标注 gitignore 的本地隐私隔离目录（`源数据/`、`docs/validation/internal/`、`scripts/internal/`、`reports/`）；`MATH_SPEC` 仍保持 `v1.5` | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.5、`DEV_TEST_PROTOCOL.md` v1.0 |
 | **v2.3** | 2026-12-27 | 同步升级至 `MATH_SPEC.md` v1.6（两分量加权中心化 MBB + Safeguard ①/②）；在 `AuditTrace` 中追加 4 个可选向后兼容字段（`mbb_n_eff`、`mbb_n_eff_np`、`mbb_dof_scale`、`mbb_hist_level_length`），默认 `spec_version = "1.6"` | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.6、`DEV_TEST_PROTOCOL.md` v1.0 |
+| **v2.4** | 2026-12-27 | Milestone C 接口与前端结构定稿：扩展仓库目录树新增 `src/api/schemas.py`、`web/public/demo/`、`web/src/types/`、`web/src/services/` 与 `tests/unit/test_api.py`；适配器补齐上传预清洗（F14–F16）与 `load_csv`，FastAPI 薄层补齐 `/health` 与 `/promo-presets/{preset_name}` | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.6、`DEV_TEST_PROTOCOL.md` v1.0 |
 
 **工程实施路线**：
 1. **Milestone A（契约 + 纯数学内核 + 单元测试）**：实现 `src/schemas/`、`src/adapters/excel_csv_adapter.py` 与 `src/engine/` 全部 6 模块，跑通 `tests/test_invariants.py` 与 `tests/test_fx_and_contract.py`。

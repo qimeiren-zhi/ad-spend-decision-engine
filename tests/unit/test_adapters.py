@@ -445,3 +445,159 @@ class TestAnonymizer:
             anonymize_policy(policy, bad_factor)
         with pytest.raises(ValueError, match="scale_factor"):
             anonymize_overrides(ScenarioOverrides(), bad_factor)
+
+
+class TestPreCleaningF14ToF16AndLoadCsv:
+    def test_f14_currency_symbols_stripped_and_negative_rejected(self, tmp_path: Path) -> None:
+        fp = _make_workbook(
+            tmp_path / "f14_currency.xlsx",
+            {
+                "数据源": [
+                    [
+                        "date",
+                        "gmv_local",
+                        "gr_local",
+                        "refund_local",
+                        "spend_ad",
+                        "spend_other_ad",
+                        "ad_gr_ad",
+                        "attr_share",
+                    ],
+                    [
+                        "2026-01-01",
+                        "1,200,000 ₫",
+                        "1,350,000₫",
+                        "฿ 5,000",
+                        "US$ 45.50",
+                        "S$ 2.50",
+                        "$ 400.25",
+                        "92.5%",
+                    ],
+                    [
+                        "2026-01-02",
+                        "Rp 500,000",
+                        "RM 600,000",
+                        "₱ 10",
+                        "¥ 120",
+                        "￥ 5",
+                        "€ 300",
+                        "£ 0.5",
+                    ],
+                ]
+            },
+        )
+        adapter = ExcelCsvAdapter()
+        tbl, audit = adapter.load_excel(fp)
+
+        assert audit.rows_loaded == 2
+        r0, r1 = tbl.rows
+        assert r0.gmv_local == pytest.approx(1200000.0)
+        assert r0.gr_local == pytest.approx(1350000.0)
+        assert r0.refund_local == pytest.approx(5000.0)
+        assert r0.spend_ad == pytest.approx(45.50)
+        assert r0.spend_other_ad == pytest.approx(2.50)
+        assert r0.ad_gr_ad == pytest.approx(400.25)
+        assert r0.attr_share == pytest.approx(0.925)
+        assert r1.gmv_local == pytest.approx(500000.0)
+        assert r1.gr_local == pytest.approx(600000.0)
+        assert r1.spend_ad == pytest.approx(120.0)
+        assert r1.spend_other_ad == pytest.approx(5.0)
+        assert r1.ad_gr_ad == pytest.approx(300.0)
+        assert r1.attr_share == pytest.approx(0.5)
+
+        neg_fp = tmp_path / "f14_negative.csv"
+        neg_fp.write_text("date,gmv_local,spend_ad\n2026-01-01,100,-$12.50\n", encoding="utf-8")
+        with pytest.raises(ValueError):
+            adapter.load_csv(neg_fp)
+
+        neg_gmv_fp = tmp_path / "f14_negative_gmv.csv"
+        neg_gmv_fp.write_text("date,gmv_local,spend_ad\n2026-01-01,- US$ 100,10\n", encoding="utf-8")
+        with pytest.raises(ValueError):
+            adapter.load_csv(neg_gmv_fp)
+
+    def test_f15_excel_error_tokens_optional_vs_required(self, tmp_path: Path) -> None:
+        fp = tmp_path / "f15_optional.csv"
+        fp.write_text(
+            "date,gmv_local,gr_local,refund_local,spend_ad,spend_other_ad,ad_gr_ad,attr_share,is_promo\n"
+            "2026-01-01,1000,#DIV/0!,#VALUE!,#n/a,#REF!,#NAME?,#NUM!,#NULL!\n",
+            encoding="utf-8",
+        )
+        adapter = ExcelCsvAdapter()
+        tbl, audit = adapter.load_csv(fp)
+
+        assert audit.rows_loaded == 1
+        r0 = tbl.rows[0]
+        assert r0.gmv_local == pytest.approx(1000.0)
+        assert r0.gr_local is None
+        assert r0.refund_local is None
+        assert r0.spend_ad is None
+        assert r0.spend_other_ad == 0.0
+        assert r0.ad_gr_ad is None
+        assert r0.attr_share is None
+        assert r0.is_promo == 0
+
+        req_date_fp = tmp_path / "f15_bad_date.csv"
+        req_date_fp.write_text("date,gmv_local\n#N/A,100\n", encoding="utf-8")
+        with pytest.raises(ValueError, match=r"Row 2.*date"):
+            adapter.load_csv(req_date_fp)
+
+        req_gmv_fp = tmp_path / "f15_bad_gmv.csv"
+        req_gmv_fp.write_text("date,gmv_local\n2026-01-01,#DIV/0!\n", encoding="utf-8")
+        with pytest.raises(ValueError, match=r"Row 2.*gmv_local"):
+            adapter.load_csv(req_gmv_fp)
+
+    def test_f16_full_width_spaces_nbsp_and_explicit_date_format(self, tmp_path: Path) -> None:
+        fp = _make_workbook(
+            tmp_path / "f16_dirty.xlsx",
+            {
+                "数据源": [
+                    ["\u3000date\xa0", "\u3000gmv_local\u3000", "\xa0spend_ad\u3000", "\u3000attr_share"],
+                    ["\u300001/15/2026\xa0", "\u30001,500\u3000", "$\xa025.0\u3000", "\u300080.0%\xa0"],
+                ]
+            },
+        )
+        adapter = ExcelCsvAdapter()
+
+        # Without explicit date_format, ambiguous MM/DD/YYYY must fail
+        with pytest.raises(ValueError, match="Cannot parse date value"):
+            adapter.load_excel(fp)
+
+        tbl, audit = adapter.load_excel(fp, date_format="%m/%d/%Y")
+        assert audit.rows_loaded == 1
+        r0 = tbl.rows[0]
+        assert r0.date == date(2026, 1, 15)
+        assert r0.gmv_local == pytest.approx(1500.0)
+        assert r0.spend_ad == pytest.approx(25.0)
+        assert r0.attr_share == pytest.approx(0.8)
+
+    def test_load_csv_utf8_sig_and_gbk(self, tmp_path: Path) -> None:
+        adapter = ExcelCsvAdapter()
+
+        utf8_fp = tmp_path / "daily_utf8_bom.csv"
+        utf8_content = (
+            "日期,单日GMV,广告支出,is_promo\n"
+            "2026-03-02,200,20,大促\n"
+            "2026-03-01,100,10,日常\n"
+        )
+        utf8_fp.write_bytes(utf8_content.encode("utf-8-sig"))
+        tbl_u, audit_u = adapter.load_csv(utf8_fp, store_id="CSV_UTF8")
+        assert tbl_u.store_id == "CSV_UTF8"
+        assert audit_u.rows_loaded == 2
+        assert [r.date for r in tbl_u.rows] == [date(2026, 3, 1), date(2026, 3, 2)]
+        assert tbl_u.rows[0].is_promo == 0
+        assert tbl_u.rows[1].is_promo == 1
+
+        gbk_fp = tmp_path / "daily_gbk.csv"
+        gbk_content = (
+            "日期,单日GMV,广告支出,is_promo\n"
+            "2026-03-01,300,30,大促\n"
+        )
+        gbk_fp.write_bytes(gbk_content.encode("gbk"))
+        tbl_g, audit_g = adapter.load_csv(gbk_fp, store_id="CSV_GBK", local_currency="thb")
+        assert tbl_g.store_id == "CSV_GBK"
+        assert tbl_g.local_currency == "THB"
+        assert audit_g.rows_loaded == 1
+        assert tbl_g.rows[0].gmv_local == pytest.approx(300.0)
+        assert tbl_g.rows[0].spend_ad == pytest.approx(30.0)
+        assert tbl_g.rows[0].is_promo == 1
+

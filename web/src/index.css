@@ -1,0 +1,149 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #f5f5f7;
+    color: #000000;
+    font-family:
+      "Urbanist",
+      "Inter",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      "PingFang SC",
+      "Microsoft YaHei",
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  input[type="range"] {
+    accent-color: #000000;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.ledgerix-card {
+  background-color: #ffffff;
+  border: 1px solid #eae9ec;
+  border-radius: 24px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+}
+
+.ledgerix-insight-card {
+  background:
+    radial-gradient(ellipse at top right, rgba(194, 255, 71, 0.22), transparent 62%),
+    linear-gradient(145deg, #ffffff 42%, #f4fce6 100%);
+  border: 1px solid #e2f1c2;
+  border-radius: 24px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+}
+
+.ledgerix-micro-label {
+  font-size: 10.5px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #71717a;
+}
+
+/* Smooth Ledgerix & Lieflat reveal animations */
+@keyframes lxFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lxSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lxPop {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes lxDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.lx-fade {
+  animation: lxFadeIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lx-slide-up {
+  animation: lxSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lx-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lxPop 0.45s cubic-bezier(0.2, 0.7, 0.3, 1.15) both;
+}
+
+.lx-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: lxDraw 1s cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lx-fade,
+  .lx-slide-up,
+  .lx-pop {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .lx-draw {
+    animation: none !important;
+    stroke-dasharray: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d4d4d8;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a1a1aa;
+}
