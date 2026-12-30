@@ -9,6 +9,10 @@ import type {
   ScenarioOverrides,
   StorePolicyConfig,
 } from "../types/snapshot";
+import {
+  pickPreferredAction,
+  resolveNextSelectedAction,
+} from "../utils/insightCopy";
 import { ActionTableCard } from "./ActionTableCard";
 import {
   DualCaliberBridgeCard,
@@ -33,19 +37,6 @@ interface Props {
   onOpenBudgetPopover: () => void;
 }
 
-const ACTION_PRIORITY: ActionType[] = ["THROTTLE", "SCALE", "STOP"];
-
-function pickPreferredAction(snap: DecisionSnapshot | null): ActionType {
-  if (!snap || snap.q3_actions.actions.length === 0) return "THROTTLE";
-  for (const t of ACTION_PRIORITY) {
-    const match = snap.q3_actions.actions.find(
-      (a) => a.action_type === t && a.feasible,
-    );
-    if (match) return match.action_type;
-  }
-  return snap.q3_actions.actions[0].action_type;
-}
-
 /**
  * Single-view 5-Card Bento Dashboard supporting both:
  * - Mid-month decision state (DecisionSnapshot)
@@ -68,11 +59,18 @@ export function BentoDashboard({
   const [selectedScenario, setSelectedScenario] = useState<ScenarioKey>(
     snapshot?.q2_feasibility.active_scenario ?? "mid",
   );
+  const [userPinnedAction, setUserPinnedAction] = useState<ActionType | null>(null);
   const [selectedActionType, setSelectedActionType] = useState<ActionType>(() =>
     pickPreferredAction(snapshot),
   );
-  const selectedActionTypeRef = useRef<ActionType>(selectedActionType);
-  selectedActionTypeRef.current = selectedActionType;
+  const contextKey = [
+    snapshot?.meta.store_alias ?? "",
+    snapshot?.meta.decision_date ?? "",
+    snapshot?.q1_status.target_fee_ratio ?? "",
+    snapshot?.meta.budget_state.budget_confirmed ? "1" : "0",
+    snapshot?.meta.budget_state.effective_search_cap ?? "",
+  ].join("|");
+  const lastContextKeyRef = useRef<string>(contextKey);
   const [localHeroReplay, setLocalHeroReplay] = useState(0);
 
   useEffect(() => {
@@ -87,17 +85,23 @@ export function BentoDashboard({
 
   useEffect(() => {
     if (!snapshot) return;
-    const activeType = selectedActionTypeRef.current;
-    const current = snapshot.q3_actions.actions.find(
-      (a) => a.action_type === activeType,
+    const contextChanged = lastContextKeyRef.current !== contextKey;
+    lastContextKeyRef.current = contextKey;
+    const effectivePin = contextChanged ? null : userPinnedAction;
+    const { actionType, nextPin } = resolveNextSelectedAction(
+      snapshot,
+      effectivePin,
     );
-    if (!current || !current.feasible) {
-      const preferred = pickPreferredAction(snapshot);
-      if (preferred !== activeType) {
-        setSelectedActionType(preferred);
-      }
+    if (nextPin !== userPinnedAction) {
+      setUserPinnedAction(nextPin);
     }
-  }, [snapshot]);
+    setSelectedActionType((prev) => (prev === actionType ? prev : actionType));
+  }, [snapshot, contextKey, userPinnedAction]);
+
+  const handleSelectActionType = (type: ActionType) => {
+    setUserPinnedAction(type);
+    setSelectedActionType(type);
+  };
 
   const selectedAction =
     monthEndSummary || !snapshot
@@ -191,7 +195,7 @@ export function BentoDashboard({
               selectedScenario={selectedScenario}
               platformRoiCap={policy?.platform_roi_cap ?? 20}
               replayTick={replayTick}
-              onSelectActionType={setSelectedActionType}
+              onSelectActionType={handleSelectActionType}
               onApplyOverrides={onApplyOverrides}
               onReviewMidMonth={onSelectDecisionDate}
               onOpenBudgetPopover={onOpenBudgetPopover}

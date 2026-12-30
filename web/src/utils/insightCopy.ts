@@ -16,7 +16,7 @@ import type {
 } from "../types/snapshot";
 
 const SCENARIO_ORDER: ScenarioKey[] = ["lo", "mid", "hi"];
-const ACTION_PRIORITY: ActionType[] = ["THROTTLE", "SCALE", "STOP"];
+const ACTION_PRIORITY: ActionType[] = ["SCALE", "THROTTLE", "STOP"];
 
 export type InsightPage1StateKey =
   | "L12_FEAS_SQ_OK_SCALE_CLEAR"
@@ -138,6 +138,41 @@ const EMPTY_DOTS: Record<ScenarioKey, L0DotStatus> = {
 
 function findAction(snapshot: DecisionSnapshot, type: ActionType): ActionCard | null {
   return snapshot.q3_actions.actions.find((a) => a.action_type === type) ?? null;
+}
+
+/**
+ * Preferred default action priority: SCALE -> THROTTLE -> STOP.
+ * Falls back to the first action in snapshot if none are feasible, or "THROTTLE" if absent.
+ */
+export function pickPreferredAction(snapshot: DecisionSnapshot | null): ActionType {
+  if (!snapshot || snapshot.q3_actions.actions.length === 0) return "THROTTLE";
+  for (const t of ACTION_PRIORITY) {
+    const match = snapshot.q3_actions.actions.find(
+      (a) => a.action_type === t && a.feasible,
+    );
+    if (match) return match.action_type;
+  }
+  return snapshot.q3_actions.actions[0].action_type;
+}
+
+/**
+ * Resolve next selected action when a snapshot updates.
+ * - If userPinnedAction is set: keep it only while feasible OR action_type === "SCALE" (inspectable hurdle).
+ * - Otherwise drop the pin and always re-pick by priority so relaxing constraints recovers from STOP.
+ */
+export function resolveNextSelectedAction(
+  snapshot: DecisionSnapshot | null,
+  userPinnedAction: ActionType | null,
+): { actionType: ActionType; nextPin: ActionType | null } {
+  if (userPinnedAction !== null && snapshot) {
+    const match = snapshot.q3_actions.actions.find(
+      (a) => a.action_type === userPinnedAction,
+    );
+    if (match && (match.feasible || match.action_type === "SCALE")) {
+      return { actionType: userPinnedAction, nextPin: userPinnedAction };
+    }
+  }
+  return { actionType: pickPreferredAction(snapshot), nextPin: null };
 }
 
 function pickDefaultAction(snapshot: DecisionSnapshot): ActionCard | null {

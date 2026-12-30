@@ -262,6 +262,8 @@ try {
     resolveInsightPage2State,
     resolveCard5PivotTier,
     resolveScaleDetailMode,
+    pickPreferredAction,
+    resolveNextSelectedAction,
   } = await import(pathToFileURL(modPath).href);
   const {
     normalizePromoDates,
@@ -285,10 +287,31 @@ try {
     for (const k of zhKeys) {
       assert.ok(!k.startsWith("card2.p3"), `Deprecated key remains: ${k}`);
       assert.ok(!k.startsWith("closed.card2Budget"), `Deprecated key remains: ${k}`);
+      assert.ok(!k.startsWith("enums.q2Headline"), `Deprecated key remains: ${k}`);
+      assert.notEqual(k, "card5.primaryBadge", `Deprecated key remains: ${k}`);
     }
     assert.equal(en["card2.barLabel"], "Pass bar {{pct}}");
     assert.ok(zh["card2.eyebrow"].includes("/ 2"));
     assert.ok(en["card2.eyebrow"].includes("/ 2"));
+  });
+
+  // ---- Test: Deprecated-term sweep over all zh.json & en.json string values ----
+  test("Deprecated-term sweep over all zh.json and en.json values", () => {
+    const zhBanned = ["软预算", "常规额度", "审批上限"];
+    const enBanned = ["soft budget", "monthly quota", "approved cap", "approved hard cap"];
+    for (const [k, v] of Object.entries(zh)) {
+      if (typeof v !== "string") continue;
+      for (const term of zhBanned) {
+        assert.ok(!v.includes(term), `Deprecated ZH term "${term}" found in ${k}: ${v}`);
+      }
+    }
+    for (const [k, v] of Object.entries(en)) {
+      if (typeof v !== "string") continue;
+      const lower = v.toLowerCase();
+      for (const term of enBanned) {
+        assert.ok(!lower.includes(term), `Deprecated EN term "${term}" found in ${k}: ${v}`);
+      }
+    }
   });
 
   // Helper to verify a Page 1 state in both locales
@@ -762,6 +785,84 @@ try {
     );
     assert.equal(promoted.key, "PROMO_PEAK");
     assert.equal(promoted.promoDays, 1);
+  });
+
+  // ---- Test: Sticky-action resolution (P2-1) ----
+  test("resolveNextSelectedAction avoids sticky STOP and honors explicit user pins", () => {
+    const stopOnlySnap = makeSnapshot({
+      actions: [
+        makeAction("STOP", { feasible: true }),
+        makeAction("THROTTLE", { feasible: false }),
+        makeAction("SCALE", { feasible: false }),
+      ],
+    });
+    const throttleFeasSnap = makeSnapshot({
+      actions: [
+        makeAction("STOP", { feasible: true }),
+        makeAction("THROTTLE", { feasible: true }),
+        makeAction("SCALE", { feasible: false }),
+      ],
+    });
+    const scaleOnlySnap = makeSnapshot({
+      actions: [
+        makeAction("STOP", { feasible: false }),
+        makeAction("THROTTLE", { feasible: false }),
+        makeAction("SCALE", { feasible: true }),
+      ],
+    });
+    const stopInfeasScaleBlockedSnap = makeSnapshot({
+      actions: [
+        makeAction("STOP", { feasible: false }),
+        makeAction("THROTTLE", { feasible: true }),
+        makeAction("SCALE", { feasible: false }),
+      ],
+    });
+
+    // 1. Unpinned snapshot recovers from STOP to THROTTLE / SCALE when relaxed.
+    assert.deepEqual(resolveNextSelectedAction(stopOnlySnap, null), {
+      actionType: "STOP",
+      nextPin: null,
+    });
+    assert.deepEqual(resolveNextSelectedAction(throttleFeasSnap, null), {
+      actionType: "THROTTLE",
+      nextPin: null,
+    });
+    assert.deepEqual(resolveNextSelectedAction(scaleOnlySnap, null), {
+      actionType: "SCALE",
+      nextPin: null,
+    });
+    const allFeasSnap = makeSnapshot({
+      actions: [
+        makeAction("STOP", { feasible: true }),
+        makeAction("THROTTLE", { feasible: true }),
+        makeAction("SCALE", { feasible: true }),
+      ],
+    });
+    assert.deepEqual(resolveNextSelectedAction(allFeasSnap, null), {
+      actionType: "SCALE",
+      nextPin: null,
+    });
+    assert.equal(pickPreferredAction(null), "THROTTLE");
+    assert.deepEqual(resolveNextSelectedAction(null, null), {
+      actionType: "THROTTLE",
+      nextPin: null,
+    });
+
+    // 2. Explicit user pin to STOP stays on STOP while feasible (same context), drops when infeasible.
+    assert.deepEqual(resolveNextSelectedAction(throttleFeasSnap, "STOP"), {
+      actionType: "STOP",
+      nextPin: "STOP",
+    });
+    assert.deepEqual(resolveNextSelectedAction(stopInfeasScaleBlockedSnap, "STOP"), {
+      actionType: "THROTTLE",
+      nextPin: null,
+    });
+
+    // 3. Explicit user pin to inspectable infeasible SCALE stays on SCALE.
+    assert.deepEqual(resolveNextSelectedAction(stopInfeasScaleBlockedSnap, "SCALE"), {
+      actionType: "SCALE",
+      nextPin: "SCALE",
+    });
   });
 
   console.log(`COPY_MATRIX_PASS: ${passed}/${passed} checks passed (locale keys: ${zhKeys.length} zh == ${enKeys.length} en)`);

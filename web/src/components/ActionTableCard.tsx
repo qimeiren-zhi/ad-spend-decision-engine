@@ -302,7 +302,19 @@ export function ActionTableCard({
                             {t(`enums.action.${row.action_type}`)}
                           </span>
                           {isScaleBlockedInspectable && (
-                            <Info className="h-3 w-3 text-[#71717A]" aria-hidden="true" />
+                            <span
+                              tabIndex={0}
+                              aria-label={t("card3.scaleHurdleIconTip")}
+                              className="group/info relative inline-flex cursor-help items-center outline-none"
+                            >
+                              <Info className="h-3 w-3 text-[#71717A]" />
+                              <span
+                                role="tooltip"
+                                className="pointer-events-none absolute bottom-full left-0 z-30 mb-1.5 whitespace-nowrap rounded-lg bg-[#18181B] px-2.5 py-1 text-[11px] font-medium text-white opacity-0 shadow-md transition-opacity duration-75 group-hover/info:opacity-100 group-focus-visible/info:opacity-100"
+                              >
+                                {t("card3.scaleHurdleIconTip")}
+                              </span>
+                            </span>
                           )}
                         </div>
                       </td>

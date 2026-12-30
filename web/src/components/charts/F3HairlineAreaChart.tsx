@@ -119,6 +119,9 @@ export function F3HairlineAreaChart({
   return (
     <div ref={containerRef} className="relative select-none">
       <div className="mb-1 flex items-center justify-end gap-2">
+        <span className="rounded bg-white/55 px-1.5 py-0.5 font-mono text-[11px] font-medium uppercase leading-none text-[#71717A]">
+          {localCurrency}
+        </span>
         <div className="flex items-center gap-1.5 text-[11.5px] text-[#5B6354]">
           <span
             className="inline-block h-2 w-2 rounded-full border border-[#000000]"

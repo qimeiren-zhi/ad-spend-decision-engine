@@ -377,10 +377,11 @@ export function HeroStatementChart({
     if (primMid === null) return null;
     return `P50 ${(primMid * 100).toFixed(2)}%`;
   })();
+  const tauLabelsTight = !isClosed && rightGapPx < 96;
   const collidesWithTauLabel =
     tauPt !== null &&
     yPrimHi !== null &&
-    rightGapPx < 96 &&
+    tauLabelsTight &&
     Math.abs(tauPt[1] - yPrimHi) < 28;
   const anchorReadoutBelow =
     yPrimLo !== null &&
@@ -396,6 +397,48 @@ export function HeroStatementChart({
         ? rawAnchorReadoutY + 14
         : Math.max(Y_TOP + 12, rawAnchorReadoutY - 14)
       : rawAnchorReadoutY;
+
+  const MIN_LABEL_SEP = 22;
+  const tauMinY = cardBottom + 14;
+  const tauMaxY = Y_BOTTOM - 4;
+  const tauLabelY = (() => {
+    if (!tauPt || obsRatio === null) return tauMinY;
+    const raw = Math.max(tauMinY, Math.min(tauMaxY, tauPt[1] - 10));
+    const hitsTarget = (y: number) => Math.abs(y - 4 - targetY) < 12;
+    const hitsAnchor = (y: number) =>
+      tauLabelsTight &&
+      anchorReadoutText !== null &&
+      Math.abs(y - anchorReadoutY) < MIN_LABEL_SEP;
+
+    let y = raw;
+    if (hitsTarget(y)) {
+      const below = tauPt[1] + 20;
+      const above = raw - 12;
+      if (below <= tauMaxY && !hitsAnchor(below)) {
+        y = below;
+      } else if (above >= tauMinY && !hitsAnchor(above)) {
+        y = above;
+      } else if (below <= tauMaxY) {
+        y = below;
+      } else {
+        y = Math.max(tauMinY, above);
+      }
+    }
+
+    if (hitsAnchor(y)) {
+      const above = anchorReadoutY - MIN_LABEL_SEP;
+      const below = anchorReadoutY + MIN_LABEL_SEP;
+      const candidates = [above, below].filter((c) => c >= tauMinY && c <= tauMaxY);
+      const cleanCandidates = candidates.filter((c) => !hitsTarget(c));
+      const pool = cleanCandidates.length > 0 ? cleanCandidates : candidates;
+      if (pool.length > 0) {
+        pool.sort((a, b) => Math.abs(a - raw) - Math.abs(b - raw));
+        y = pool[0];
+      }
+    }
+
+    return Math.max(tauMinY, Math.min(tauMaxY, y));
+  })();
 
   // Focus card copy (settled final summary OR mid-month Q3 action)
   const focusActionName = selectedAction
@@ -720,36 +763,26 @@ export function HeroStatementChart({
               stroke={isClosed ? CUSTOM.INK : CUSTOM.CARD}
               strokeWidth={1.6}
             />
-            {obsRatio !== null &&
-              (() => {
-                const rawTauLabelY = Math.max(cardBottom + 14, tauPt[1] - 10);
-                const tauLabelY =
-                  Math.abs(rawTauLabelY - 4 - targetY) < 12
-                    ? tauPt[1] + 20 <= Y_BOTTOM - 4
-                      ? tauPt[1] + 20
-                      : Math.max(cardBottom + 14, rawTauLabelY - 12)
-                    : rawTauLabelY;
-                return (
-                  <text
-                    x={tauPt[0] - 9}
-                    y={tauLabelY}
-                    textAnchor="end"
-                    fontSize={12}
-                    fontWeight={700}
-                    fontFamily="JetBrains Mono, ui-monospace, monospace"
-                    fill={CUSTOM.INK}
-                    className="tabular-nums"
-                    style={{
-                      paintOrder: "stroke",
-                      stroke: CUSTOM.BENTO,
-                      strokeWidth: 4,
-                      strokeLinejoin: "round",
-                    }}
-                  >
-                    {(obsRatio * 100).toFixed(2)}%
-                  </text>
-                );
-              })()}
+            {obsRatio !== null && (
+              <text
+                x={tauPt[0] - 9}
+                y={tauLabelY}
+                textAnchor="end"
+                fontSize={12}
+                fontWeight={700}
+                fontFamily="JetBrains Mono, ui-monospace, monospace"
+                fill={CUSTOM.INK}
+                className="tabular-nums"
+                style={{
+                  paintOrder: "stroke",
+                  stroke: CUSTOM.BENTO,
+                  strokeWidth: 4,
+                  strokeLinejoin: "round",
+                }}
+              >
+                {(obsRatio * 100).toFixed(2)}%
+              </text>
+            )}
           </g>
         )}
 
