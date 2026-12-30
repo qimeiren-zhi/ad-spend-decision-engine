@@ -1,14 +1,19 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CUSTOM, MOTION } from "../../theme/customTokens";
 import type { DailyAllocation } from "../../types/snapshot";
-import { formatCompactCurrency, formatCurrency, formatNumber } from "../../utils/format";
+import { formatCurrency, formatNumber } from "../../utils/format";
 import { useChartReveal } from "./useChartReveal";
+
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 interface Props {
   plan: DailyAllocation[];
   currency: string;
+  promoDates?: Set<string>;
+  promoMultiplier?: number | null;
   compact?: boolean;
+  replayTick?: number;
 }
 
 /**
@@ -21,15 +26,35 @@ interface Props {
  * - Minimum-spacing anti-collision top labels for top peaks.
  * - Staggered stem grow animation + click-to-replay + hover tooltip.
  */
-export function L3BarcodeLollipopChart({ plan, currency, compact = false }: Props) {
+export function L3BarcodeLollipopChart({
+  plan,
+  currency,
+  promoDates,
+  promoMultiplier = null,
+  compact = false,
+  replayTick = 0,
+}: Props) {
   const { t } = useTranslation();
-  const { containerRef, progress, replay } = useChartReveal(MOTION.ENTER_SLOW_MS);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const maxSpend = useMemo(() => {
     if (plan.length === 0) return 1;
     return Math.max(1, ...plan.map((d) => d.spend));
   }, [plan]);
+
+  const { containerRef, elapsedMs, replay } = useChartReveal(
+    MOTION.ENTER_SLOW_MS,
+    `${plan[0]?.date ?? "empty"}|${plan.length}|${Math.round(maxSpend)}`,
+  );
+
+  useEffect(() => {
+    if (replayTick > 0) replay();
+  }, [replayTick, replay]);
+
+  const hasPromoInPlan = useMemo(
+    () => plan.some((d) => Boolean(promoDates?.has(d.date))),
+    [plan, promoDates],
+  );
 
   // Top-3 peaks kept at least 3 days apart (adapted from lupi-gallery min-gap rule)
   const labeledIndices = useMemo(() => {
@@ -48,7 +73,7 @@ export function L3BarcodeLollipopChart({ plan, currency, compact = false }: Prop
   if (plan.length === 0) {
     return (
       <div className="flex h-36 items-center justify-center rounded-2xl border border-dashed border-[#E5E5EA] text-xs text-[#71717A]">
-        {t("q4.noPlan")}
+        {t("card5.noPlan")}
       </div>
     );
   }
@@ -73,19 +98,29 @@ export function L3BarcodeLollipopChart({ plan, currency, compact = false }: Prop
   return (
     <div ref={containerRef} className="relative select-none">
       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-        <span className="ledgerix-micro-label">{t("q4.allocationChartTitle")}</span>
-        <div className="flex items-center gap-3 text-[11px] text-[#6E6E73]">
+        <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+          {hasPromoInPlan
+            ? t("card5.allocationChartTitle")
+            : t("card5.allocationChartTitleRegular")}
+        </span>
+        <div className="flex items-center gap-3 text-[11.5px] text-[#6E6E73]">
           <span className="inline-flex items-center gap-1">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#000000]" />
-            {t("q4.allocationSpend")}
+            {t("card5.allocationSpend")}
           </span>
-          <span className="inline-flex items-center gap-1">
-            <span
-              className="inline-block h-2 w-2 rounded-full border border-[#000000]"
-              style={{ backgroundColor: CUSTOM.HERO }}
-            />
-            {t("q4.promoPeakTag")}
-          </span>
+          {hasPromoInPlan && (
+            <span className="inline-flex items-center gap-1">
+              <span
+                className="inline-block h-2 w-2 rounded-full border border-[#000000]"
+                style={{ backgroundColor: CUSTOM.HERO }}
+              />
+              {promoMultiplier !== null && Number.isFinite(promoMultiplier)
+                ? t("card5.promoLegendWithMult", {
+                    mult: formatNumber(promoMultiplier, 2),
+                  })
+                : t("card5.promoPeakTag")}
+            </span>
+          )}
         </div>
       </div>
 
@@ -93,7 +128,11 @@ export function L3BarcodeLollipopChart({ plan, currency, compact = false }: Prop
         viewBox={`0 0 ${W} ${H}`}
         className="w-full cursor-pointer overflow-visible"
         role="img"
-        aria-label={t("q4.allocationChartTitle")}
+        aria-label={
+          hasPromoInPlan
+            ? t("card5.allocationChartTitle")
+            : t("card5.allocationChartTitleRegular")
+        }
         onClick={replay}
         onMouseLeave={() => setHoveredIdx(null)}
       >
@@ -127,14 +166,17 @@ export function L3BarcodeLollipopChart({ plan, currency, compact = false }: Prop
         {/* Lollipop stems & dots with staggered reveal */}
         {plan.map((item, i) => {
           const x = xOf(i);
-          const isPeakPromo = item.psi > 1.05;
+          const isPromoDay = Boolean(promoDates?.has(item.date));
           const isLabeled = labeledIndices.has(i);
           const isHovered = hoveredIdx === i;
 
-          const start = (i / Math.max(1, plan.length)) * 0.35;
-          const localP = Math.max(0, Math.min(1, (progress - start) / (1 - start)));
+          const delay = Math.min(i * MOTION.STAGGER_STEM_MS, 420);
+          const localP = MOTION.cubicOut(clamp01((elapsedMs - delay) / 320));
+          const pDot = MOTION.cubicOut(clamp01((elapsedMs - (delay + 140)) / 200));
+          const pLbl = MOTION.cubicOut(clamp01((elapsedMs - (delay + 260)) / 200));
           const yTarget = yOf(item.spend);
           const yCurrent = baseY - (baseY - yTarget) * localP;
+          const baseR = isHovered ? 5.2 : isPromoDay ? 4.4 : 2.9;
 
           return (
             <g
@@ -148,40 +190,42 @@ export function L3BarcodeLollipopChart({ plan, currency, compact = false }: Prop
                 y1={baseY}
                 x2={x}
                 y2={yCurrent}
-                stroke={isPeakPromo || isHovered ? CUSTOM.INK : CUSTOM.INK_SUB}
-                strokeWidth={isHovered ? 2 : isPeakPromo ? 1.45 : 0.95}
+                stroke={isPromoDay || isHovered ? CUSTOM.INK : CUSTOM.INK_SUB}
+                strokeWidth={isHovered ? 2 : isPromoDay ? 1.45 : 0.95}
                 strokeLinecap="round"
               />
 
               {/* Terminal dot */}
-              {localP > 0.1 && (
+              {pDot > 0.01 && (
                 <circle
                   cx={x}
                   cy={yCurrent}
-                  r={isHovered ? 5.2 : isPeakPromo ? 4.4 : 2.9}
-                  fill={isPeakPromo ? CUSTOM.HERO : CUSTOM.INK}
-                  stroke={isPeakPromo ? CUSTOM.INK : "none"}
-                  strokeWidth={isPeakPromo ? 1.2 : 0}
+                  r={baseR * pDot}
+                  fill={isPromoDay ? CUSTOM.HERO : CUSTOM.INK}
+                  stroke={isPromoDay ? CUSTOM.INK : "none"}
+                  strokeWidth={isPromoDay ? 1.2 : 0}
+                  opacity={pDot}
                 />
               )}
 
               {/* Anti-collision top peak labels */}
-              {isLabeled && localP > 0.72 && (
+              {isLabeled && pLbl > 0.01 && (
                 <text
                   x={Math.min(W - 28, Math.max(28, x))}
                   y={Math.max(13, yTarget - 10)}
                   textAnchor="middle"
-                  fontSize={9.5}
+                  fontSize={12}
                   fontWeight={700}
                   fill={CUSTOM.INK}
                   className="tabular-nums"
+                  opacity={pLbl}
                   style={{
                     paintOrder: "stroke",
                     stroke: CUSTOM.CARD,
                     strokeWidth: 3.5,
                   }}
                 >
-                  {formatCompactCurrency(item.spend, currency)}
+                  {formatCurrency(item.spend, currency, 0)}
                 </text>
               )}
 
@@ -199,16 +243,16 @@ export function L3BarcodeLollipopChart({ plan, currency, compact = false }: Prop
         })}
 
         {/* First, middle, last date labels */}
-        <text x={padL} y={H - 7} fontSize={9} fontWeight={600} fill={CUSTOM.MUTED}>
+        <text x={padL} y={H - 6} fontSize={12} fontFamily="JetBrains Mono, ui-monospace, monospace" fill={CUSTOM.MUTED}>
           {plan[0].date.slice(5)}
         </text>
         {plan.length >= 5 && (
           <text
             x={xOf(Math.floor(plan.length / 2))}
-            y={H - 7}
+            y={H - 6}
             textAnchor="middle"
-            fontSize={9}
-            fontWeight={600}
+            fontSize={12}
+            fontFamily="JetBrains Mono, ui-monospace, monospace"
             fill={CUSTOM.MUTED}
           >
             {plan[Math.floor(plan.length / 2)].date.slice(5)}
@@ -216,10 +260,10 @@ export function L3BarcodeLollipopChart({ plan, currency, compact = false }: Prop
         )}
         <text
           x={W - padR}
-          y={H - 7}
+          y={H - 6}
           textAnchor="end"
-          fontSize={9}
-          fontWeight={600}
+          fontSize={12}
+          fontFamily="JetBrains Mono, ui-monospace, monospace"
           fill={CUSTOM.MUTED}
         >
           {plan[plan.length - 1].date.slice(5)}
@@ -230,12 +274,12 @@ export function L3BarcodeLollipopChart({ plan, currency, compact = false }: Prop
         <div className="pointer-events-none absolute right-2 top-8 z-10 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs shadow-tooltip">
           <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-[#71717A]">
             <span>{hoveredItem.date}</span>
-            {hoveredItem.psi > 1.05 && (
+            {Boolean(promoDates?.has(hoveredItem.date)) && (
               <span
                 className="rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold text-[#000000]"
                 style={{ backgroundColor: CUSTOM.HERO }}
               >
-                {t("q4.promoPeakTag")}
+                {t("card5.promoPeakTag")}
               </span>
             )}
           </div>
@@ -243,7 +287,7 @@ export function L3BarcodeLollipopChart({ plan, currency, compact = false }: Prop
             {formatCurrency(hoveredItem.spend, currency, 0)}
           </div>
           <div className="mt-0.5 text-[11px] text-[#6E6E73] tabular-nums">
-            {t("q4.allocationPsi")}: {formatNumber(hoveredItem.psi, 2)}×
+            {t("card5.allocationPsi")}: {formatNumber(hoveredItem.psi, 2)}×
           </div>
         </div>
       )}

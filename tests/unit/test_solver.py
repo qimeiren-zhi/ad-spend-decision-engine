@@ -234,3 +234,221 @@ def test_zero_gmv_obs_fee_ratio_none_while_projected_rho_inf():
     assert snap.q1_status.obs_fee_ratio is None
     assert snap.q1_status.status_quo.deterministic_fee_ratio_range == ("INF", "INF")
     assert snap.q2_feasibility.verdict == "INFEASIBLE"
+
+
+def _scale_table(table: RawCanonicalTable, factor: float) -> RawCanonicalTable:
+    scaled_rows = [
+        r.model_copy(
+            update={
+                "gmv_local": r.gmv_local * factor,
+                "gr_local": (r.gr_local * factor) if r.gr_local is not None else None,
+                "refund_local": (r.refund_local * factor) if r.refund_local is not None else None,
+                "spend_ad": (r.spend_ad * factor) if r.spend_ad is not None else None,
+                "spend_other_ad": r.spend_other_ad * factor,
+                "ad_gr_ad": (r.ad_gr_ad * factor) if r.ad_gr_ad is not None else None,
+            }
+        )
+        for r in table.rows
+    ]
+    return table.model_copy(update={"rows": scaled_rows})
+
+
+def _fr_val(v: float | str | None) -> float:
+    assert v is not None
+    return float("inf") if v == "INF" else float(v)
+
+
+def test_action_projections_by_scenario_l1_ordering_and_identity():
+    table = _make_l1_table(n_days=20, slope=5.0, g0=200.0)
+    req = EvaluateRequest(
+        decision_date=date(2025, 12, 20),
+        policy=StorePolicyConfig(
+            store_id="S_L1",
+            local_currency="USD",
+            ad_currency="USD",
+            target_fee_ratio=0.15,
+            monthly_budget_quota=1500.0,
+            target_gmv_ref=10000.0,
+        ),
+    )
+    snap = evaluate(table, req)
+    eff = snap.q3_actions.effective_scenario
+    assert eff is not None
+
+    for card in snap.q3_actions.actions:
+        if card.feasible and card.recommended_rem_spend is not None:
+            proj = card.projections_by_scenario
+            assert proj is not None
+            assert set(proj.keys()) == {"lo", "mid", "hi"}
+            # Bit-for-bit equality with top-level ActionCard fields at effective_scenario
+            eff_f = proj[eff]
+            assert eff_f.fee_ratio_p10 == card.fee_ratio_p10
+            assert eff_f.fee_ratio_p50 == card.fee_ratio_p50
+            assert eff_f.fee_ratio_p90 == card.fee_ratio_p90
+            assert eff_f.deterministic_fee_ratio is None
+            assert card.deterministic_fee_ratio is None
+            assert eff_f.p_hit == card.p_hit
+            # All scenarios populated with L1/L2 probabilities
+            for k in ("lo", "mid", "hi"):
+                assert proj[k].deterministic_fee_ratio is None
+                assert proj[k].p_hit is not None
+                assert proj[k].fee_ratio_p50 is not None
+        else:
+            assert card.projections_by_scenario is None
+
+    # Physical ordering on STOP: low slope retains highest intercept g0 -> lowest fee ratio
+    stop_card = next(a for a in snap.q3_actions.actions if a.action_type == "STOP")
+    assert stop_card.feasible and stop_card.projections_by_scenario is not None
+    assert (
+        _fr_val(stop_card.projections_by_scenario["lo"].fee_ratio_p50)
+        <= _fr_val(stop_card.projections_by_scenario["mid"].fee_ratio_p50)
+        <= _fr_val(stop_card.projections_by_scenario["hi"].fee_ratio_p50)
+    )
+
+    # Physical ordering on SCALE (when feasible): high slope gains more GMV -> lowest fee ratio
+    scale_card = next(a for a in snap.q3_actions.actions if a.action_type == "SCALE")
+    if scale_card.feasible and scale_card.projections_by_scenario is not None:
+        assert (
+            _fr_val(scale_card.projections_by_scenario["hi"].fee_ratio_p50)
+            <= _fr_val(scale_card.projections_by_scenario["mid"].fee_ratio_p50)
+            <= _fr_val(scale_card.projections_by_scenario["lo"].fee_ratio_p50)
+        )
+
+
+def test_action_projections_by_scenario_scale_feasible_ordering():
+    # Higher quota & generous target_fee_ratio ensures SCALE is feasible
+    table = _make_l1_table(n_days=20, slope=6.0, g0=250.0)
+    req = EvaluateRequest(
+        decision_date=date(2025, 12, 20),
+        policy=StorePolicyConfig(
+            store_id="S_L1_SCALE",
+            local_currency="USD",
+            ad_currency="USD",
+            target_fee_ratio=0.20,
+            monthly_budget_quota=4000.0,
+            target_gmv_ref=10000.0,
+        ),
+    )
+    snap = evaluate(table, req)
+    scale_card = next(a for a in snap.q3_actions.actions if a.action_type == "SCALE")
+    assert scale_card.feasible is True
+    assert scale_card.recommended_rem_spend is not None
+    assert scale_card.projections_by_scenario is not None
+    eff = snap.q3_actions.effective_scenario
+    assert eff is not None
+    assert scale_card.projections_by_scenario[eff].fee_ratio_p50 == scale_card.fee_ratio_p50
+    assert scale_card.projections_by_scenario[eff].p_hit == scale_card.p_hit
+    assert (
+        _fr_val(scale_card.projections_by_scenario["hi"].fee_ratio_p50)
+        <= _fr_val(scale_card.projections_by_scenario["mid"].fee_ratio_p50)
+        <= _fr_val(scale_card.projections_by_scenario["lo"].fee_ratio_p50)
+    )
+
+
+def test_action_projections_by_scenario_l0_deterministic():
+    rows = [
+        CanonicalDailyRow(date=date(2025, 12, d), gmv_local=100.0, spend_ad=20.0)
+        for d in range(1, 6)
+    ]
+    table = RawCanonicalTable(store_id="S_L0_PROJ", local_currency="USD", ad_currency="USD", rows=rows)
+    req = EvaluateRequest(
+        decision_date=date(2025, 12, 5),
+        policy=StorePolicyConfig(
+            store_id="S_L0_PROJ",
+            local_currency="USD",
+            ad_currency="USD",
+            target_fee_ratio=0.10,
+            monthly_budget_quota=500.0,
+        ),
+        overrides=ScenarioOverrides(
+            l0_manual_scenarios=[
+                L0ScenarioPoint(g0=100.0, m=0.5),
+                L0ScenarioPoint(g0=120.0, m=1.0),
+                L0ScenarioPoint(g0=150.0, m=2.0),
+            ],
+            l0_reference_daily_spend=10.0,
+        ),
+    )
+    snap = evaluate(table, req)
+    assert snap.meta.capability_tier == "L0"
+    assert snap.meta.is_deterministic_l0 is True
+    eff = snap.q3_actions.effective_scenario
+    assert eff is not None
+
+    feasible_cards = [c for c in snap.q3_actions.actions if c.feasible]
+    assert len(feasible_cards) > 0
+    for card in snap.q3_actions.actions:
+        if card.feasible and card.recommended_rem_spend is not None:
+            proj = card.projections_by_scenario
+            assert proj is not None
+            assert set(proj.keys()) == {"lo", "mid", "hi"}
+            for k in ("lo", "mid", "hi"):
+                f = proj[k]
+                assert f.fee_ratio_p10 is None
+                assert f.fee_ratio_p50 is None
+                assert f.fee_ratio_p90 is None
+                assert f.p_hit is None
+                assert f.deterministic_fee_ratio is not None
+            assert proj[eff].deterministic_fee_ratio == card.deterministic_fee_ratio
+        else:
+            assert card.projections_by_scenario is None
+
+    # Verify ordering matches deterministic manual scenarios on STOP (higher g0 -> lower fee ratio)
+    stop_card = next(a for a in snap.q3_actions.actions if a.action_type == "STOP")
+    assert stop_card.feasible and stop_card.projections_by_scenario is not None
+    assert (
+        _fr_val(stop_card.projections_by_scenario["hi"].deterministic_fee_ratio)
+        < _fr_val(stop_card.projections_by_scenario["mid"].deterministic_fee_ratio)
+        < _fr_val(stop_card.projections_by_scenario["lo"].deterministic_fee_ratio)
+    )
+
+
+def test_action_projections_by_scenario_scaling_invariance():
+    c = 3.7
+    table = _make_l1_table(n_days=20, slope=6.0, g0=250.0)
+    scaled_table = _scale_table(table, c)
+
+    req_base = EvaluateRequest(
+        decision_date=date(2025, 12, 20),
+        policy=StorePolicyConfig(
+            store_id="S_INV",
+            local_currency="USD",
+            ad_currency="USD",
+            target_fee_ratio=0.20,
+            monthly_budget_quota=4000.0,
+            target_gmv_ref=10000.0,
+        ),
+    )
+    req_scaled = EvaluateRequest(
+        decision_date=date(2025, 12, 20),
+        policy=StorePolicyConfig(
+            store_id="S_INV",
+            local_currency="USD",
+            ad_currency="USD",
+            target_fee_ratio=0.20,
+            monthly_budget_quota=4000.0 * c,
+            target_gmv_ref=10000.0 * c,
+        ),
+    )
+    snap_base = evaluate(table, req_base)
+    snap_scaled = evaluate(scaled_table, req_scaled)
+
+    for a_b, a_s in zip(snap_base.q3_actions.actions, snap_scaled.q3_actions.actions):
+        assert a_b.action_type == a_s.action_type
+        assert a_b.feasible == a_s.feasible
+        if a_b.feasible:
+            assert a_b.projections_by_scenario is not None
+            assert a_s.projections_by_scenario is not None
+            for k in ("lo", "mid", "hi"):
+                fb = a_b.projections_by_scenario[k]
+                fs = a_s.projections_by_scenario[k]
+                for field in ("fee_ratio_p10", "fee_ratio_p50", "fee_ratio_p90", "p_hit"):
+                    vb = getattr(fb, field)
+                    vs = getattr(fs, field)
+                    if isinstance(vb, str) or vb is None:
+                        assert vs == vb
+                    else:
+                        assert vs == pytest.approx(vb, rel=1e-9, abs=1e-9)
+        else:
+            assert a_b.projections_by_scenario is None
+            assert a_s.projections_by_scenario is None

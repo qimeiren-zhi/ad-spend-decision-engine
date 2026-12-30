@@ -1,7 +1,7 @@
 """
 Atomic DecisionSnapshot schema — single source of truth (SSOT) between engine, API, and frontend.
 
-Directly aligned with ARCHITECTURE.md v2.3 §3.2 and MATH_SPEC.md v1.6.
+Directly aligned with ARCHITECTURE.md v2.3 §3.2 and MATH_SPEC.md v1.7.
 """
 
 from __future__ import annotations
@@ -177,10 +177,31 @@ class Q2Feasibility(BaseModel):
     p_hit_all_by_scenario: Optional[dict[ScenarioKey, UnitIntervalFloat]] = None
     best_p_hit_all: Optional[UnitIntervalFloat] = None
     l0_common_feasible: Optional[bool] = None
+    l0_feasible_by_scenario: Optional[dict[ScenarioKey, bool]] = None
     master_regime_by_scenario: dict[ScenarioKey, MasterRegime]
     stop_headroom_delta0_mid: FiniteFloat
     guardrail: GuardrailInfo
     reason_code: Q2ReasonCode
+
+
+class ActionScenarioForecast(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    fee_ratio_p10: Optional[FeeRatioValue] = None
+    fee_ratio_p50: Optional[FeeRatioValue] = None
+    fee_ratio_p90: Optional[FeeRatioValue] = None
+    deterministic_fee_ratio: Optional[FeeRatioValue] = None
+    p_hit: Optional[UnitIntervalFloat] = None
+
+
+class ScaleHurdle(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    pace_multiplier: PosFiniteFloat
+    rem_spend: NonNegFiniteFloat
+    daily_spend_avg: NonNegFiniteFloat
+    req_plat_roi: NonNegFiniteFloat
+    exceeds_roi_cap: bool
 
 
 class ActionCard(BaseModel):
@@ -198,6 +219,8 @@ class ActionCard(BaseModel):
     fee_ratio_p90: Optional[FeeRatioValue] = None
     deterministic_fee_ratio: Optional[FeeRatioValue] = None
     p_hit: Optional[UnitIntervalFloat] = None
+    projections_by_scenario: Optional[dict[ScenarioKey, ActionScenarioForecast]] = None
+    scale_hurdles: Optional[list[ScaleHurdle]] = None
     friction_flags: list[FrictionFlag] = Field(default_factory=list)
 
 
@@ -244,7 +267,7 @@ class Q4Pivot(BaseModel):
 class AuditTrace(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    spec_version: str = "1.6"
+    spec_version: str = "1.7"
     bootstrap_seed: int = 42
     bootstrap_B: int = Field(default=2000, gt=0)
     block_length_L: Optional[int] = Field(default=None, ge=1)
@@ -308,6 +331,14 @@ class DecisionSnapshot(BaseModel):
                         "L0 deterministic snapshot requires "
                         f"q3_actions.actions[{idx}].{field_name} to be None"
                     )
+            if action.projections_by_scenario is not None:
+                for key, forecast in action.projections_by_scenario.items():
+                    for field_name in ("fee_ratio_p10", "fee_ratio_p50", "fee_ratio_p90", "p_hit"):
+                        if getattr(forecast, field_name) is not None:
+                            raise ValueError(
+                                "L0 deterministic snapshot requires "
+                                f"q3_actions.actions[{idx}].projections_by_scenario[{key!r}].{field_name} to be None"
+                            )
 
         if self.q4_pivot.projections_by_scenario is not None:
             for key, proj in self.q4_pivot.projections_by_scenario.items():

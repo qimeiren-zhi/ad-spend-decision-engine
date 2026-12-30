@@ -127,6 +127,7 @@ export interface ScenarioOverrides {
   slope_multipliers?: Record<ScenarioKey, number> | null;
   l0_manual_scenarios?: L0ScenarioPoint[] | null;
   l0_reference_daily_spend?: number | null;
+  promo_dates_override?: string[] | null;
 }
 
 export interface EvaluateRequest {
@@ -213,10 +214,27 @@ export interface Q2Feasibility {
   p_hit_all_by_scenario: Record<ScenarioKey, number> | null;
   best_p_hit_all: number | null;
   l0_common_feasible: boolean | null;
+  l0_feasible_by_scenario?: Record<ScenarioKey, boolean> | null;
   master_regime_by_scenario: Record<ScenarioKey, MasterRegime>;
   stop_headroom_delta0_mid: number;
   guardrail: GuardrailInfo;
   reason_code: Q2ReasonCode;
+}
+
+export interface ActionScenarioForecast {
+  fee_ratio_p10: FeeRatioValue | null;
+  fee_ratio_p50: FeeRatioValue | null;
+  fee_ratio_p90: FeeRatioValue | null;
+  deterministic_fee_ratio: FeeRatioValue | null;
+  p_hit: number | null;
+}
+
+export interface ScaleHurdle {
+  pace_multiplier: number;
+  rem_spend: number;
+  daily_spend_avg: number;
+  req_plat_roi: number;
+  exceeds_roi_cap: boolean;
 }
 
 export interface ActionCard {
@@ -232,6 +250,8 @@ export interface ActionCard {
   fee_ratio_p90: FeeRatioValue | null;
   deterministic_fee_ratio: FeeRatioValue | null;
   p_hit: number | null;
+  projections_by_scenario?: Record<ScenarioKey, ActionScenarioForecast> | null;
+  scale_hurdles?: ScaleHurdle[] | null;
   friction_flags: FrictionFlag[];
 }
 
@@ -351,6 +371,7 @@ export interface DemoBundleResponse {
   snapshot: DecisionSnapshot;
   backtest: BacktestReport;
   promo_presets: string[];
+  promo_dates?: string[];
 }
 
 export interface ValidateApiResponse {
@@ -360,6 +381,13 @@ export interface ValidateApiResponse {
   date_max: string | null;
   available_decision_dates: string[];
   promo_days_count: number;
+  promo_dates?: string[];
+}
+
+export interface PromoCalendarParseResponse {
+  dates: string[];
+  months_covered: string[];
+  total_rows_read: number;
 }
 
 export interface PromoPresetResponse {
@@ -386,4 +414,39 @@ export interface ApiErrorPayload {
   detail?: string | unknown;
   code?: ApiErrorCode | string;
   message?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Read-only Month-End Settlement (H = 0, POST /month-end-summary)
+// ---------------------------------------------------------------------------
+
+export interface MonthEndSummary {
+  store_alias: string;
+  decision_date: string;
+  month_total_days: number;
+  display_currency: string;
+  local_currency: string;
+  obs_spend: number;
+  obs_gmv: number;
+  obs_fee_ratio: FeeRatioValue | null;
+  target_fee_ratio: number;
+  achieved: boolean | null;
+  fee_ratio_gap_pp: number | null;
+  daily_spend_avg: number;
+  monthly_budget_quota: number | null;
+  target_gmv_ref: number | null;
+  target_gmv_progress: number | null;
+  paired_coverage_days: number;
+  obs_total_days: number;
+  obs_plat_roi: number | null;
+  obs_kappa: number | null;
+  recent_subsidy_factor_s: number | null;
+  recent_attr_share_a: number | null;
+  fx_calibration: FxCalibrationMeta;
+}
+
+export interface MonthEndSummaryApiRequest {
+  table: RawCanonicalTable;
+  decision_date: string;
+  policy: StorePolicyConfig;
 }

@@ -152,9 +152,12 @@ class ScenarioOverrides(BaseModel):
     slope_multipliers: Optional[dict[ScenarioKey, PosFiniteFloat]] = None
     l0_manual_scenarios: Optional[list[L0ScenarioPoint]] = None
     l0_reference_daily_spend: Optional[NonNegFiniteFloat] = None
+    promo_dates_override: Optional[list[date]] = None
 
     @model_validator(mode="after")
     def _check_overrides(self) -> "ScenarioOverrides":
+        if self.promo_dates_override is not None:
+            self.promo_dates_override = sorted(set(self.promo_dates_override))
         if self.l0_manual_scenarios is not None and len(self.l0_manual_scenarios) not in (1, 3):
             raise ValueError(
                 "l0_manual_scenarios must contain 1 (single point) or 3 (lo/mid/hi) points"

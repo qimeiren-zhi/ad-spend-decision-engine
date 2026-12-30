@@ -1,84 +1,89 @@
 {
   "app": {
-    "title": "Ledgerix",
-    "subtitle": "月度广告消耗与费比决策引擎",
+    "title": "费比决策引擎",
+    "breadcrumb": "工作台 / 跨境投放",
     "anonymizedDemo": "脱敏演示",
     "dataSource": {
-      "demo": "演示",
+      "demo": "脱敏演示",
       "uploaded": "已上传"
     },
     "connection": {
-      "live": "在线 API",
-      "offline": "离线演示"
-    },
-    "layout": {
-      "label": "视图",
-      "flow": "流程 Flow",
-      "bento": "看板 Bento"
+      "live": "在线计算",
+      "offline": "离线快照"
     },
     "offlineSnappedNotice": "离线模式：已自动匹配最近的预计算快照（{{key}}）。",
     "offlineOverrideNote": "实时调整参数需连接在线 API，当前展示预计算静态快照。",
     "loading": "正在更新预测…",
     "noSnapshot": "暂无可用的决策快照。",
     "retry": "重试",
-    "dismiss": "关闭"
+    "dismiss": "关闭",
+    "exportedToast": "已导出快照 {{filename}}",
+    "storeSwitchedToast": "已切换至 {{name}}",
+    "storeDeletedToast": "已移除本地店铺 {{name}}",
+    "footerNote": "脱敏演示 · 数据截至 {{date}}",
+    "footerBoundaryLink": "验证边界说明",
+    "replayAllTitle": "重放全部图表动效"
   },
   "policyBar": {
-    "decisionDate": "决策日期",
+    "decisionDate": "日期",
+    "daysRemaining": "剩余 {{remaining}} / {{total}} 天",
     "targetFeeRatio": "目标费比",
-    "monthlyBudgetQuota": "月度预算",
-    "remainingApprovedCap": "剩余审批额度",
-    "fallbackFxRate": "手动汇率（本币/广告币）",
-    "fallbackFxHint": "已启用汇率回退，如本币价格波动请手动填入即期汇率",
-    "unsetPlaceholder": "自动",
-    "upload": "上传",
-    "methodology": "证据",
+    "budgetPill": "预算",
+    "approvedCapPill": "审批上限",
+    "budgetUnset": "未确认",
+    "budgetPopoverTitle": "预算与目标设置",
+    "close": "关闭",
+    "remainingApprovedCap": "本月剩余预算上限（测算扩投 / Q4 冲 GMV 用）",
+    "targetGmvRef": "月度 GMV 目标（可选，{{currency}}）",
+    "targetGmvPlaceholder": "未设置则留空",
+    "hardCapPlaceholder": "可选 · 留空则不锁死上限",
+    "clearBudget": "清空为未确认",
+    "applyBudget": "确认应用",
+    "fallbackFxRate": "手动汇率",
+    "fallbackFxNotice": "已触发汇率回退：请在下方填入手动参考汇率（本币 / 广告币）。",
+    "upload": "上传数据",
+    "evidence": "回测与证据",
+    "exportSnapshot": "导出快照",
     "language": "EN",
-    "daysRemaining": "剩 {{remaining}}/{{total}} 天",
-    "demoBadge": "演示",
-    "uploadedBadge": "已上传"
+    "switchLanguageTitle": "切换语言",
+    "decisionDateAria": "选择决策日期",
+    "storeSwitcherLabel": "切换店铺",
+    "demoStoreTag": "演示",
+    "localStoreTag": "本地",
+    "deleteStore": "删除本地店铺",
+    "uploadNewStore": "上传新店铺…",
+    "tierTooltip": {
+      "L2": "有 ≥3 个完整历史月且 ≥6 个大促日：已启用星期与大促规律。",
+      "L1": "近期平销 ≥7 天且消耗有起伏：可计算概率区间（不叠加星期规律）。",
+      "L0": "样本不足或消耗无波动：进入确定性手动推演，不生成虚构概率。"
+    }
   },
   "enums": {
     "tier": {
-      "L0": "L0 · 手动工况",
-      "L1": "L1 · 短历史",
-      "L2": "L2 · 完整历史"
+      "L0": "样本不足 · L0",
+      "L1": "近期数据 · L1",
+      "L2": "完整模型 · L2"
     },
     "verdict": {
-      "FEASIBLE": "预计达标",
-      "BORDERLINE": "临界吃紧",
-      "INFEASIBLE": "难以达标"
-    },
-    "verdictShort": {
-      "FEASIBLE": "可行",
-      "BORDERLINE": "临界",
-      "INFEASIBLE": "不可行"
-    },
-    "scenario": {
-      "lo": "保守放量弹性",
-      "mid": "基准放量弹性",
-      "hi": "乐观放量弹性"
+      "FEASIBLE": "可达标",
+      "FEASIBLE_SAVABLE": "可挽回",
+      "BORDERLINE": "边界敏感",
+      "INFEASIBLE": "难达标"
     },
     "scenarioShort": {
-      "lo": "保守",
+      "lo": "偏自然流",
       "mid": "基准",
-      "hi": "乐观"
-    },
-    "regime": {
-      "A": "缩投或停投可降费比",
-      "B": "扩投可摊薄费比",
-      "C1": "停投可守住上限",
-      "C2": "费比无收敛上限"
+      "hi": "偏广告拉动"
     },
     "action": {
+      "STOP": "停投",
+      "THROTTLE": "缩投",
+      "SCALE": "扩投"
+    },
+    "actionFull": {
       "STOP": "停投保底",
       "THROTTLE": "缩投控费",
       "SCALE": "扩投拉回"
-    },
-    "actionSubtitle": {
-      "STOP": "暂停剩余天数广告消耗以守住费比",
-      "THROTTLE": "在安全预算窗口内下调日均消耗",
-      "SCALE": "仅在平台 ROI 达标前提下加大投放"
     },
     "fxMethod": {
       "SAME_CURRENCY": "同币种 (1:1)",
@@ -89,172 +94,286 @@
     "l0Reason": {
       "INSUFFICIENT_NON_PROMO_DAYS": "常规非大促历史天数不足",
       "ZERO_SPEND_VARIATION": "历史日消耗缺乏波动",
-      "NON_POSITIVE_SLOPE": "历史放量弹性持平或为负"
-    },
-    "q4Blocked": {
-      "BUDGET_UNCONFIRMED_OR_ZERO": "未确认剩余可用预算额度",
-      "ZERO_MARGINAL_RETURN": "当前假设增量放量为零"
+      "NON_POSITIVE_SLOPE": "近期加投未见新增成交"
     },
     "promoSource": {
-      "SPEND_CONTROLLED_WLS": "控消耗加权回归",
+      "SPEND_CONTROLLED_WLS": "控消耗加权估计",
       "DEFAULT_CONFIG": "默认配置 (1.0)",
       "USER_OVERRIDE": "用户覆盖"
     },
     "friction": {
-      "COLD_START_RISK_GT_5D": "冷启动风险（停投 >5 天）",
-      "LOW_SPEND_NO_ROI_GUARDRAIL": "低消耗段无 ROI 护栏",
-      "SCALE_BLOCKED_ZERO_SLOPE": "放量弹性为零，暂不可扩投",
-      "SCALE_LOCKED_UNCONFIRMED_BUDGET": "请先确认预算上限解锁扩投",
-      "EXCEEDS_SEARCH_CAP": "超出剩余可用预算上限",
-      "EXCEEDS_SOFT_BUDGET_APPROVAL_REQUIRED": "超出月度预算，需审批追加",
-      "ROI_JUMP_GT_20PCT_RISK": "需平台 ROI 上跳超 20%"
+      "COLD_START_RISK_GT_5D": "停投超 5 天冷启动风险",
+      "LOW_SPEND_NO_ROI_GUARDRAIL": "缩投段按预算控费即可，无需盯平台 ROI",
+      "SCALE_BLOCKED_ZERO_SLOPE": "近期加投未见成交增量，已拦截扩投",
+      "SCALE_LOCKED_UNCONFIRMED_BUDGET": "请先录入可用预算以解锁扩投",
+      "EXCEEDS_SEARCH_CAP": "现有预算或 ROI 上限内无法靠扩投达标",
+      "EXCEEDS_SOFT_BUDGET_APPROVAL_REQUIRED": "超出软预算需主管审批",
+      "ROI_JUMP_GT_20PCT_RISK": "目标 ROI 较近期需上跳 >20%，易影响放量稳定性"
     },
-    "q2Reason": {
-      "FEASIBLE_WITHIN_SOFT_BUDGET": "在剩余月度预算内，按当前把握要求可达成目标费比。",
-      "BORDERLINE_SENSITIVE_OR_APPROVAL_NEEDED": "不同放量弹性假设下较敏感，或需追加审批预算。",
-      "INFEASIBLE_ALL_SCENARIOS": "三档放量弹性在当前预算和 ROI 限制下均无法达标。",
-      "L0_COMMON_FEASIBLE": "全部手动假设下存在共同安全的剩余消耗区间。",
-      "L0_PARTIAL_SCENARIO_FEASIBLE": "仅部分手动假设达标，不存在同时满足全部假设的消耗值。",
-      "L0_INFEASIBLE": "当前手动假设无法达成目标费比。"
-    },
-    "q4Trigger": {
-      "AUTO_INFEASIBLE": "推荐转向方案",
-      "OPTIONAL_IF_ABANDON_RATIO": "转向冲 GMV 蓄水",
-      "NOT_TRIGGERED": "未触发"
+    "q2Headline": {
+      "FEASIBLE_WITHIN_SOFT_BUDGET": "剩余预算内可将月末费比\n稳定压回目标线内",
+      "FEASIBLE_QUOTA_USED_UP": "本月常规额度已用完，停投\n可守住费比目标",
+      "FEASIBLE_NO_SPEND_NEEDED": "停投可守住当月\n费比达标线",
+      "BORDERLINE_SENSITIVE_OR_APPROVAL_NEEDED": "结论对自然流假设较敏感\n需谨慎控费或申请追加",
+      "INFEASIBLE_ALL_SCENARIOS": "当前预算内全假设难达标\n建议转向冲 GMV 蓄水",
+      "L0_COMMON_FEASIBLE": "全部手动假设下均存在\n共同安全的剩余消耗区间",
+      "L0_PARTIAL_SCENARIO_FEASIBLE": "仅部分手动假设达标\n不存在同时满足的单一方案",
+      "L0_INFEASIBLE": "当前手动假设下难以\n达成当月目标费比"
     },
     "model": {
       "baseline0": "Baseline 0（现状外推）",
       "baseline1": "Baseline 1（简单均值）",
-      "proposed": "Proposed v1.6"
+      "proposed": "Proposed v1.7"
+    },
+    "mbbWeighting": {
+      "DECAY_BLOCK_WEIGHTED_CENTERED": "衰减分块加权中心化（MBB）"
     }
   },
-  "q1": {
-    "stepLabel": "01 · 当前表现",
-    "title": "当前节奏与口径折算",
-    "subtitle": "将平台广告 ROI 折算还原为公司考核费比。",
-    "obsSpend": "累计已耗",
-    "obsGmv": "累计 GMV",
-    "obsFeeRatio": "公司考核费比",
-    "targetFeeRatio": "目标费比",
-    "pairedCoverage": "有效对齐天数：{{paired}}/{{total}} 天",
-    "partialCoverageBadge": "对齐 {{paired}}/{{total}} 天",
-    "bridgeTitle": "平台广告 ROI → 公司考核费比",
-    "bridgePlatRoi": "平台广告 ROI",
-    "bridgeSubsidy": "补贴折损系数",
-    "bridgeAttr": "广告归因占比",
-    "bridgeKappa": "口径折算系数",
-    "bridgeCompanyFee": "公司考核费比",
-    "projectionTitle": "按当前节奏预测",
-    "remSpendPlan": "计划剩余消耗",
-    "hitProb": "维持现状达标把握",
-    "noProbInterval": "手动情景区间",
-    "detRange": "预测费比范围",
-    "likelyRange": "大概率波动范围",
-    "waterfallTitle": "预算与节奏瀑布图",
-    "waterfallSpent": "累计已耗",
-    "waterfallSoftRem": "软预算剩余",
-    "waterfallPaceRem": "按当前节奏剩耗",
-    "waterfallCap": "审批上限",
-    "waterfallQuota": "月度总预算",
-    "waterfallNote": "严格取自快照数值 · 悬停查看精确金额",
-    "gmvTrendTitle": "当月累计日度 GMV 趋势",
-    "gmvTrendSubtitle": "截至 {{date}} 的日度店铺 GMV · 亮色节点为大促日",
-    "gmvPeakLabel": "峰值",
-    "gmvPromoLabel": "大促日",
-    "replayHint": "点击图表重播动画",
-    "chartLegendP10": "偏低 (P10)",
-    "chartLegendP50": "中位 (P50)",
-    "chartLegendP90": "偏高 (P90)",
-    "chartLegendTarget": "目标费比",
-    "chartLegendDetLow": "下界",
-    "chartLegendDetHigh": "上界",
-    "chartRangeLabel": "预测费比",
-    "axisFeeRatio": "费比 (%)",
-    "vsTarget": "对比目标",
-    "insightHeading": "投放效率与节奏"
+  "card1": {
+    "eyebrow": "月度费比状态总览",
+    "replayTitle": "重放图表动效",
+    "legendPromo": "大促日",
+    "legendSpend": "每日花费",
+    "legendFee": "累计费比",
+    "legendTarget": "目标线",
+    "kpiSub": "本月已实现费比 · 目标 {{target}}",
+    "leftZoneTitle": "已发生实测",
+    "peakSpend": "峰值 {{val}}",
+    "rightZoneHint": "直线虚引，不捏造逐日曲线",
+    "ghostStatusQuo": "现状",
+    "l0NoProb": "L0 无概率",
+    "focusNoProb": "L0 无概率 · {{status}}",
+    "focusHitRate": "达标率 {{pct}}",
+    "focusRemSpend": "{{action}} · 剩 {{spend}}",
+    "focusRange": "80% 区间：{{lo}}–{{hi}}",
+    "focusRangeDet": "确定性区间：{{lo}}–{{hi}}",
+    "focusRangeDetSingle": "确定性预估：{{val}}",
+    "focusUnavailable": "当前约束下暂不可用",
+    "monthEnd": "月末",
+    "tooltipDate": "{{date}}",
+    "tooltipSpend": "当日花费",
+    "tooltipFee": "累计费比",
+    "statusQuoName": "维持现状",
+    "lowLabel": "下界",
+    "highLabel": "上界",
+    "scenarioAria": "情景切换"
   },
-  "q2": {
-    "stepLabel": "02 · 达标判断",
-    "title": "月底还能达标吗？",
-    "activeThreshold": "达标把握门槛",
-    "activeScenario": "当前评估口径",
-    "pHitSoftBase": "基准预算达标把握",
-    "bestPHitAll": "全额度最优把握",
-    "stopHeadroom": "停投安全余量",
-    "guardrailCap": "ROI 护栏上限",
-    "highSpendRoi": "高消耗平台 ROI",
-    "fxWarningTitle": "已启用汇率回退",
-    "fxWarningBody": "当前使用 {{method}}。如本币价格有波动，请在顶部栏填入手动汇率。",
-    "scenarioMatrixTitle": "三档放量弹性达标把握",
-    "l0IntersectionTitle": "手动假设交集检查",
-    "l0CommonYes": "全部手动假设下存在共同安全消耗区间",
-    "l0CommonNo": "不存在同时满足全部手动假设的单一消耗值",
-    "l0ReasonLabel": "进入手动模式原因",
-    "hitProbLabel": "达标把握",
+  "card2": {
+    "eyebrow": "洞察 · {{page}} / 2",
+    "prev": "上一页洞察",
+    "next": "下一页洞察",
+    "barLabel": "达标线 {{pct}}",
+    "p1LeftLabel": "维持现状",
+    "p1RightLabel": "选中：{{action}}",
+    "p1RightLabelDet": "确定性预估",
+    "p1L0Title": "L0 无概率 · 三组假设达标校验",
+    "p1L0CommonYes": "三组估算皆存在共同安全区间",
+    "p1L0PartialNote": "仅 {{count}}/3 组假设达标",
+    "p1L0AllMiss": "三组估算均无法达标",
+    "p1": {
+      "L12_FEAS_SQ_OK_SCALE_CLEAR": {
+        "head": "当前节奏可稳步达标\n仍有扩投加码空间",
+        "sub": "安全扩投上限 {{max85}} · 达标率 ≥ 85%"
+      },
+      "L12_FEAS_SQ_OK_SCALE_ROI_HURDLE": {
+        "head": "当前节奏可稳步达标\n仍有扩投加码空间",
+        "sub": "安全扩投上限 {{max85}} · 需平台 ROI ≥ {{reqRoi}}×"
+      },
+      "L12_FEAS_SQ_OK_SCALE_LOCKED": {
+        "head": "当前节奏可稳步达标\n录入本月剩余预算解锁扩投",
+        "sub": "当前节奏达标率 {{sqHit}} · 填剩余预算即可测算扩投"
+      },
+      "L12_FEAS_SQ_OK_SCALE_CAPPED": {
+        "head": "当前节奏可稳步达标\n当前ROI效率下暂不建议扩投",
+        "sub": "当前节奏达标率 {{sqHit}} · 建议维持当前节奏"
+      },
+      "L12_FEAS_SQ_FAIL_THROTTLE": {
+        "head": "当前节奏将超标\n建议降低投放量",
+        "sub": "建议当月剩余消耗 ≤ {{max85}} · 扩投需 ROI ≥ {{hurdleRoi}}×",
+        "subNoHurdle": "建议当月剩余消耗 ≤ {{max85}}"
+      },
+      "L12_FEAS_SQ_FAIL_STOP_ONLY": {
+        "head": "当前节奏将超标\n建议立刻停投",
+        "sub": "停投达标率 {{stopHit}} · 剩余 {{remDays}} 天"
+      },
+      "L12_FEAS_SQ_FAIL_SCALE_ONLY": {
+        "head": "当前节奏将超标\n需靠高 ROI 放量摊薄费比",
+        "sub": "放量区间 {{lo}}–{{hi}} · 需平台 ROI ≥ {{reqRoi}}×"
+      },
+      "L12_BORDERLINE": {
+        "head": "仅{{bestScenario}}情景可达标\n结论受自然流影响大",
+        "sub": "最高达标率 {{bestHit}}（低于 70% 稳健线）"
+      },
+      "L12_INFEASIBLE": {
+        "head": "费比拉不回\n建议切换冲 GMV 蓄水计划",
+        "sub": "即使停投达标率仅 {{bestHit}} · 已高于目标 {{gapPp}}",
+        "subNoGap": "即使停投达标率仅 {{bestHit}} · 目标线 {{target}}"
+      },
+      "L0_COMMON_SQ_OK": {
+        "head": "三种估算皆可达标\n按当前节奏即可稳住",
+        "sub": "数据偏少按估算推演 · 安全上限 {{hi}}"
+      },
+      "L0_COMMON_SQ_FAIL": {
+        "head": "三种估算皆可达标\n控制剩余花费可稳住",
+        "sub": "数据偏少按估算推演 · 安全上限 {{hi}}"
+      },
+      "L0_PARTIAL": {
+        "head": "不同估算结论分歧\n能否达标取决于广告产出",
+        "sub": "仅 {{passCount}}/3 组假设达标 · 请核对广告产出预期"
+      },
+      "L0_INFEASIBLE": {
+        "head": "三种估算均难达标\n建议转向冲 GMV 或重估广告产出",
+        "sub": "估算推演 · 照当前节奏月末约 {{sqLo}}–{{sqHi}}"
+      },
+      "CLOSED_MET": {
+        "head": "本月已达标结案\n低于费比目标 {{marginPp}}",
+        "sub": "全月实际 {{actual}} vs 目标 {{target}}"
+      },
+      "CLOSED_MISS_FINITE": {
+        "head": "本月结案未达标\n超出费比目标 {{overPp}}",
+        "sub": "全月实际 {{actual}} vs 目标 {{target}}"
+      },
+      "CLOSED_MISS_INF": {
+        "head": "本月结案未达标\n有花费无成交无法收敛",
+        "sub": "全月花费 {{spend}} · GMV 0"
+      },
+      "CLOSED_NO_DATA": {
+        "head": "本月暂无有效成交\n无费比考核结案数据",
+        "sub": "目标费比 {{target}} · 当月有效成交为 0"
+      }
+    },
+    "p2": {
+      "scopeMtd": "本月",
+      "scopeClosed": "全月",
+      "NO_GMV": {
+        "head": "{{scope}}暂无成交\n有成交后展示日度走势",
+        "sub": "截至 {{date}} 累计成交 0"
+      },
+      "FIRST_DAY": {
+        "head": "本月首日成交已入账\n明日起展示日度走势",
+        "sub": "{{date}} 当日 GMV {{val}}"
+      },
+      "PROMO_PEAK": {
+        "head": "大促拉动{{scope}}成交爆发\n峰值日达平销日均 {{mult}}×",
+        "sub": "峰值 {{peakDate}}（大促）· 大促占成交 {{promoShare}}"
+      },
+      "REGULAR_PEAK_WITH_PROMO": {
+        "head": "平销日跑出{{scope}}最高成交\n大促暂未超过平销高点",
+        "sub": "峰值 {{peakDate}}（平销日）· 含 {{promoDays}} 个大促日"
+      },
+      "NO_PROMO_VOLATILE": {
+        "head": "{{scope}}无大促 · 单日波动较大\n峰值日达日均 {{mult}}×",
+        "sub": "峰值 {{peakDate}} · 日均 GMV {{avgGmv}}"
+      },
+      "NO_PROMO_STEADY": {
+        "head": "{{scope}}无大促\n日度成交走势整体平稳",
+        "sub": "已统计 {{days}} 天 · 日均 GMV {{avgGmv}}"
+      }
+    },
+    "p2Title": "日度成交走势",
+    "p2LeftLabel": "累计花费",
+    "p2RightLabel": "累计 GMV",
+    "p2LeftLabelClosed": "全月花费",
+    "p2RightLabelClosed": "全月 GMV",
+    "p2PromoLegend": "大促日"
+  },
+  "card3": {
+    "eyebrow": "执行动作对比 · Q3",
+    "kpiSub": "推荐剩余消耗",
+    "filterAll": "全部",
+    "filterFeasible": "可行",
+    "colAction": "动作",
+    "colSpend": "推荐消耗",
+    "colFee": "费比中位",
+    "colStatus": "状态",
+    "feasible": "可行",
+    "infeasible": "不可行",
+    "statusQuoWarn": "按当前节奏将超标，请缩投或停投。",
+    "statusQuoQuotaUsedWarn": "本月常规额度已用完，如需继续投放请录入审批上限。",
+    "setApprovedCapLink": "录入审批上限",
+    "actionsBasedOn": "动作区间基于{{scenario}}",
+    "budgetFeePreviewBadge": "预算按{{base}} · 费比按{{selected}}预览",
+    "emptyFiltered": "当前约束下无可行动作。",
+    "detailRange": "可行区间 {{lo}} – {{hi}}",
+    "detailDaily": "日均 {{val}}",
+    "detailFeeBand": "80% 区间：{{lo}}–{{hi}}",
+    "detailFeeDet": "{{scenario}}预估费比：{{val}}",
+    "detailReqRoi": "所需平台 ROI {{val}}",
+    "detailBlocked": "当前预算或 ROI 约束下不可行。",
+    "detailNoFriction": "无额外操作风险提示。",
+    "scaleHurdleReachableLine1": "若通过调优广告结构强行扩投：日耗提至 {{d12}}（1.2×）需剩余全店平台 ROI ≥ {{r12}}×；提至 {{d15}}（1.5×）需 ≥ {{r15}}×。",
+    "scaleHurdleReachableSingle": "若通过调优广告结构强行扩投：日耗提至 {{d}}（{{mult}}×）需剩余全店平台 ROI ≥ {{r}}×。",
+    "scaleHurdleReachableLine2": "动作建议：关停低效长尾与新品组，只留高 ROI 爆品组或给高转化直播间放量；后台跑不到上述 ROI 则按缩投执行。",
+    "scaleHurdleOverCapLine1": "按当前缺口，扩投所需平台 ROI 已超 {{cap}}× 常规上限，不建议强行扩投。",
+    "scaleHurdleOverCapLine2": "动作建议：优先执行缩投/停投控费，或切右侧冲 GMV 蓄水方案。",
+    "scaleUnlockPrompt": "当前费比已有扩投空间，录入本月剩余预算即可解锁扩投方案。",
+    "scaleUnlockCta": "录入剩余预算",
     "l0Panel": {
-      "title": "手动基线与放量弹性调节",
-      "subtitle": "输入无广告时的日均基础 GMV 与每多花 1 元广告预期带来的增量 GMV。",
-      "g0Label": "基础日均 GMV",
+      "title": "手动基线与放量假设调节",
+      "subtitle": "输入无广告时的日均基础 GMV 与每多花 1 单位广告带来的增量 GMV。",
+      "g0Label": "无广告日均 GMV",
       "mLabel": "单位广告增量 GMV",
-      "refDailySpend": "参考日均消耗（可选）",
-      "refBounds": "建议弹性区间：{{min}} – {{max}}",
-      "apply": "更新预测",
+      "refDailySpend": "参考日均花费（可选）",
+      "refBounds": "建议范围：{{min}} – {{max}}",
+      "apply": "更新推演",
       "reset": "重置",
       "offlineDisabled": "手动实时试算需连接在线 API。"
     }
   },
-  "q3": {
-    "stepLabel": "03 · 执行选项",
-    "title": "停投保底 / 缩投控费 / 扩投拉回",
-    "statusQuoOk": "按当前投放节奏即可达标，无需紧急调整。",
-    "statusQuoWarnTitle": "需要调整：按当前节奏将超出目标费比",
-    "statusQuoWarnBody": "请选择下方可行的「缩投控费」或「停投保底」方案，将月底费比拉回目标内。",
-    "feasible": "可行",
-    "infeasible": "不可行",
-    "spendRange": "安全剩余消耗范围",
-    "recommendedSpend": "建议消耗金额",
-    "dailyAvg": "日均消耗",
-    "projectedFee": "大概率波动范围",
-    "deterministicFee": "预计费比",
-    "hitProb": "达标把握",
-    "reqPlatRoi": "所需平台 ROI",
-    "noOption": "当前预算或 ROI 限制下暂不可用",
-    "effectiveScenario": "评估情景",
-    "noneFriction": "无操作风险提示"
+  "card4": {
+    "eyebrow": "双口径桥接 · Q1",
+    "replayTitle": "重放横档瀑布动画",
+    "netGapBadge": "{{gap}} 净偏差",
+    "stepPlatform": "平台反推",
+    "stepGap": "口径偏差",
+    "stepCompany": "公司费比",
+    "bridgeLabel": "口径折算",
+    "subtitle": "平台 ROI {{roi}} → 公司费比 {{fee}}",
+    "footerSubsidy": "平台补贴 {{val}}（推高）",
+    "footerAttr": "广告归因 {{val}}（拉低）",
+    "footerMatched": "配对 {{paired}}/{{total}} 天",
+    "matchedPartialTip": "仅统计同时包含广告消耗与平台 ROI 的日期，缺口日期未参与折算。",
+    "noData": "当前窗口无有效消耗或平台 ROI 数据。"
   },
-  "q4": {
-    "stepLabel": "04 · 冲刺蓄水",
-    "title": "转向冲 GMV 蓄水",
-    "expand": "转向冲 GMV 蓄水",
-    "collapse": "收起方案",
-    "optionalHint": "若决定放宽费比考核目标，可查看剩余已审批预算如何冲刺 GMV 增量。",
-    "autoExpandedBadge": "推荐转向方案",
-    "approvedCap": "已审批预算上限",
-    "targetGmvProgress": "GMV 目标进度",
-    "blockedBudgetTitle": "请先确认预算上限",
-    "blockedBudgetBody": "请在顶部栏输入大于 0 的月度预算或剩余审批额度，即可解锁日度投放分配方案。",
-    "blockedZeroSlopeTitle": "当前假设增量放量为零",
-    "blockedZeroSlopeBody": "当额外投放假设不带来新增成交时，系统暂不生成冲 GMV 分配方案。",
-    "allocationChartTitle": "日度预算分配计划",
-    "allocationChartSubtitle": "高亮圆点代表大促/峰值日 · 点击图表重播动画",
+  "card5": {
+    "eyebrow": "冲 GMV 蓄水计划 · Q4",
+    "tier1Badge": "建议切换",
+    "tier1Guidance": "当月费比已难拉回，建议转入冲 GMV 蓄水计划。",
+    "tier2Badge": "可考虑切换",
+    "tier2GuidanceScaleRoi": "保费比需放量至日均 {{daily}} 且平台 ROI ≥ {{roi}}×，跑不到建议转蓄水。",
+    "tier2GuidanceBorderline": "当前达标把握不足 70%，若不愿冒险可提前转蓄水。",
+    "tier2GuidanceStopColdStart": "保费比需连续停投 {{days}} 天（伤店铺权重），可考虑转蓄水。",
+    "approvedCap": "本月剩余预算上限",
+    "softBudgetLeft": "剩余可用预算",
+    "gmvProgress": "GMV 目标达成率",
+    "mtdGmvProgress": "本月已实现 GMV 进度",
+    "allocationChartTitle": "日度大促倾斜预算分配",
+    "allocationChartTitleRegular": "日度节奏预算分配",
     "allocationSpend": "当日预算",
+    "promoPeakTag": "大促日",
+    "promoLegendWithMult": "大促日 {{mult}}×",
     "allocationPsi": "日度权重",
-    "promoPeakTag": "峰值日",
-    "scenarioTableTitle": "三档放量弹性 GMV 与费比预测",
-    "colScenario": "放量情景",
+    "blockedBudgetTitle": "请先录入预算上限",
+    "blockedBudgetBody": "在顶栏「预算」弹窗录入正数的月度软预算或主管审批上限，即可生成日度蓄水分配。",
+    "blockedBudgetCta": "去设置预算",
+    "blockedQuotaUsedTitle": "本月常规额度已用完",
+    "blockedQuotaUsedBody": "如需继续投放并生成日度冲 GMV 分配，请录入主管审批上限。",
+    "blockedQuotaUsedCta": "录入审批上限",
+    "blockedZeroSlopeTitle": "当前假设无新增成交",
+    "blockedZeroSlopeBody": "当额外投放假设不带来新增 GMV 时，系统暂不生成冲 GMV 分配计划。",
+    "noPlan": "当前窗口暂未生成日度分配计划。",
+    "colScenario": "情景",
     "colGmv": "GMV 预测区间",
-    "colFeeRatio": "预计费比",
     "colDetGmv": "预计 GMV",
-    "colDetFee": "预计费比",
-    "primaryBadge": "基准",
-    "noPlan": "未生成日度预算分配计划。"
+    "colFee": "预计费比",
+    "primaryBadge": "基准"
   },
   "evidence": {
     "drawerTitle": "方法论、回测证据与审计追踪",
-    "drawerSubtitle": "透明的验证指标与内核参数收纳在此处，避免干扰日常投放决策。",
     "close": "关闭",
     "backtestSection": "同条件滚动回测",
     "backtestPeriod": "回测周期：{{year}}-{{month}} · 展示币种：{{currency}}",
+    "backtestConditionalNote": "本滚动回测在给定实际剩余消耗的条件下，衡量单店 6 个原点的预测准确度。",
     "commonOriginsNote": "公共非 L0 评估原点：{{count}} 个（{{list}}）",
     "l0OriginsNote": "单独标注的 L0 触发原点：{{list}}",
     "l0OriginsNone": "单独标注的 L0 触发原点：无",
@@ -264,7 +383,7 @@
     "colRmse": "RMSE (pp)",
     "errorChartTitle": "各原点绝对误差对比（百分点）",
     "errorChartSubtitle": "空心点为 L0 触发原点 · 点击图表重播动画",
-    "originPrefix": "第 ",
+    "originPrefix": "D",
     "l0Marker": "L0",
     "auditSection": "内核技术审计追踪",
     "specVersion": "规格版本",
@@ -294,17 +413,19 @@
     "caveatEndogeneity": "观测内生性说明：历史日消耗受运营主观调控影响，WLS 斜率反映的是历史观测关联而非随机试验因果增量。"
   },
   "upload": {
-    "title": "上传店铺数据",
-    "subtitle": "导入 Excel (.xlsx) 或 CSV 日度明细表；系统自动拦截受限 Tier 3 原型表。",
-    "fileLabel": "日度数据文件（.xlsx 或 .csv）",
-    "filePlaceholder": "选择文件…",
+    "eyebrow": "数据上传 · 洁净室校验",
+    "title": "上传店铺日度明细",
+    "subtitle": "拖入 .xlsx 或 .csv 原始日度表，仅读取原始日度列；检测到旧测算原型表将自动拦截。",
+    "dropTitle": "拖入 .xlsx 或 .csv 原始日度表",
+    "dropSubtitle": "或点击选择文件 · 支持 UTF-8 CSV / XLSX",
+    "selectedFile": "已选择：{{name}}",
+    "downloadTemplate": "下载标准模板 CSV",
+    "downloadPromoTemplate": "下载标准模板 (.csv)",
+    "storeName": "店铺名称",
+    "storeNamePlaceholder": "默认自动截取文件名",
     "localCurrency": "本币代码（GMV）",
     "adCurrency": "广告币代码（消耗）",
-    "dateFormat": "日期格式",
-    "dateFormatAuto": "自动 ISO (YYYY-MM-DD)",
-    "dateFormatUS": "美式 (%m/%d/%Y)",
-    "dateFormatEU": "欧式 (%d/%m/%Y)",
-    "promoPreset": "大促日历预设（可选）",
+    "promoPreset": "大促日历预设",
     "promoPresetNone": "不使用（按文件列或全部常规日）",
     "presets": {
       "vn_sea_promo_preset": "越南（东南亚双日大促）",
@@ -313,20 +434,72 @@
       "us_promo_preset": "美国（主要零售大促）"
     },
     "customPromoFile": "自定义大促 CSV（可选）",
-    "sheetName": "Excel 工作表名称（可选）",
-    "sheetNamePlaceholder": "默认首个有效工作表",
-    "submit": "校验并加载",
+    "submit": "校验并进入看板",
     "validating": "校验中…",
     "cancel": "取消",
-    "resetToDemo": "恢复演示数据",
     "missingFile": "请先选择 .xlsx 或 .csv 文件。",
-    "offlineUploadNote": "上传校验需要连接在线 API 服务。"
+    "offlineUploadNote": "上传校验需要连接在线 API 服务。",
+    "requiredColsHint": "必需字段：date · spend_ad · gmv_local",
+    "tier3Title": "检测到旧测算原型表，已拦截导入",
+    "tier3Body": "该文件含有受限的旧原型计算工作表或硬编码假设，已自动拒绝加载以防止口径污染。请仅导出原始日度明细列后重试。",
+    "tier3Reset": "重新选择文件"
   },
   "errors": {
-    "TIER3_SHEET_FORBIDDEN": "已触发洁净室安全拦截：禁止导入 Tier 3 原型表，请仅导出原始日度明细列。",
+    "TIER3_SHEET_FORBIDDEN": "检测到旧测算原型表，已拦截导入。请仅导出原始日度明细列。",
     "FX_CALIBRATION_FAILED": "当前窗口无法自动校准汇率，请在顶部栏手动输入汇率。",
     "INVALID_DECISION_DATE": "所选决策日期不在当前数据集的有效窗口内。",
     "UPLOAD_VALIDATION_FAILED": "上传文件未通过校验，请检查必填列、日期格式和数值。",
     "NETWORK_OFFLINE": "无法连接在线 API，已自动切换至离线演示快照。"
+  },
+  "closed": {
+    "dateOption": "{{date}}（已结案）",
+    "headerProgress": "本月已结案 · {{total}} / {{total}} 天",
+    "tierBadge": "已结案 · 终值",
+    "tierTooltip": "本月已全部结束：仅展示确定性最终核算结果，不再运行预测求解。",
+    "targetMet": "已达标",
+    "overTarget": "未达标",
+    "noData": "无成交",
+    "card1TabLabel": "本月已结案 · 全月实测",
+    "card1KpiSub": "全月最终公司费比 · 目标 {{target}}",
+    "card1FocusTitle": "全月总花费 {{val}}",
+    "card1FocusRow2": "实际 {{actual}} vs 目标 {{target}}（{{gap}}）",
+    "card2BarActual": "全月实际",
+    "card2BarTarget": "目标线",
+    "card3Eyebrow": "本月已结案 · 复盘",
+    "card3Title": "当月周期已结束，无需调整投放",
+    "card3Body": "该自然月全部日期已结算完成，停投/缩投/扩投建议不再适用；如需复盘月中决策，可切回先前日期。",
+    "card3TotalSpend": "全月最终花费",
+    "card3DailyAvg": "全月日均花费",
+    "card3ReviewBtn": "切回月中复盘（{{date}}）",
+    "card5Eyebrow": "全月最终 GMV · 结案",
+    "card5Title": "当月已收官，请转入下月规划",
+    "card5Body": "月末最后一天不再生成冲 GMV 蓄水分配计划，可将本月实际结果作为下月目标基准。",
+    "card5FinalGmv": "全月最终 GMV",
+    "card5GmvProgress": "GMV 目标达成率"
+  },
+  "promoCalendar": {
+    "pillLabel": "大促日历 · {{count}} 天",
+    "ariaLabel": "打开大促日历",
+    "prevMonth": "上个月",
+    "nextMonth": "下个月",
+    "backToCurrent": "回到当前月",
+    "monthCount": "本月已标 {{count}} 天",
+    "clearMonth": "清空本月",
+    "bulkUpload": "批量上传排期",
+    "downloadTemplate": "下载标准模板 (.csv)",
+    "presetPlaceholder": "导入预设排期…",
+    "importSuccess": "已导入 {{count}} 个大促日（覆盖 {{months}} 个月）",
+    "presetImported": "已导入预设「{{preset}}」：{{count}} 个大促日",
+    "offlineXlsxError": "离线模式仅支持 .csv，上传 .xlsx 请启动后端服务",
+    "importErrorFallback": "排期文件解析失败，请检查日期列与格式。",
+    "weekdays": {
+      "mon": "一",
+      "tue": "二",
+      "wed": "三",
+      "thu": "四",
+      "fri": "五",
+      "sat": "六",
+      "sun": "日"
+    }
   }
 }

@@ -1,15 +1,19 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CUSTOM, MOTION } from "../../theme/customTokens";
 import type { CanonicalDailyRow } from "../../types/snapshot";
 import { formatCompactCurrency, formatCurrency } from "../../utils/format";
 import { useChartReveal } from "./useChartReveal";
 
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
 interface Props {
   rows: CanonicalDailyRow[];
   decisionDate: string;
   localCurrency: string;
+  promoDates?: Set<string>;
   compact?: boolean;
+  replayTick?: number;
 }
 
 /**
@@ -29,11 +33,14 @@ export function F3HairlineAreaChart({
   rows,
   decisionDate,
   localCurrency,
+  promoDates,
   compact = false,
+  replayTick = 0,
 }: Props) {
   const { t } = useTranslation();
-  const { containerRef, progress, replayKey, replay } = useChartReveal(MOTION.ENTER_MS);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const isRowPromo = (r: CanonicalDailyRow) =>
+    promoDates ? promoDates.has(r.date) : r.is_promo === 1;
 
   const series = useMemo(() => {
     const ym = decisionDate.slice(0, 7);
@@ -41,6 +48,19 @@ export function F3HairlineAreaChart({
       .filter((r) => r.date.slice(0, 7) === ym && r.date <= decisionDate)
       .sort((a, b) => a.date.localeCompare(b.date));
   }, [rows, decisionDate]);
+
+  const { containerRef, elapsedMs, replayKey, replay } = useChartReveal(
+    MOTION.ENTER_SLOW_MS,
+    `${decisionDate}|${series.length}`,
+  );
+
+  useEffect(() => {
+    if (replayTick > 0) replay();
+  }, [replayTick, replay]);
+
+  const pArea = MOTION.cubicOut(clamp01((elapsedMs - 80) / 560));
+  const pLine = MOTION.easeStroke(clamp01((elapsedMs - 160) / 760));
+  const pDot = MOTION.cubicOut(clamp01((elapsedMs - 680) / 340));
 
   const maxVal = useMemo(() => {
     if (series.length === 0) return 1;
@@ -98,16 +118,13 @@ export function F3HairlineAreaChart({
 
   return (
     <div ref={containerRef} className="relative select-none">
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="ledgerix-micro-label">{t("q1.gmvTrendTitle")}</span>
-        <div className="flex items-center gap-2 text-[11px] text-[#6E6E73]">
-          <span className="inline-flex items-center gap-1">
-            <span
-              className="inline-block h-1.5 w-1.5 rounded-full border border-[#000000]"
-              style={{ backgroundColor: CUSTOM.HERO }}
-            />
-            {t("q1.gmvPromoLabel")}
-          </span>
+      <div className="mb-1 flex items-center justify-end gap-2">
+        <div className="flex items-center gap-1.5 text-[11.5px] text-[#5B6354]">
+          <span
+            className="inline-block h-2 w-2 rounded-full border border-[#000000]"
+            style={{ backgroundColor: CUSTOM.HERO }}
+          />
+          {t("card2.p2PromoLegend")}
         </div>
       </div>
 
@@ -115,7 +132,7 @@ export function F3HairlineAreaChart({
         viewBox={`0 0 ${W} ${H}`}
         className="w-full cursor-pointer overflow-visible"
         role="img"
-        aria-label={t("q1.gmvTrendTitle")}
+        aria-label={t("card2.p2Title")}
         onClick={replay}
         onMouseLeave={() => setHoveredIdx(null)}
       >
@@ -141,7 +158,7 @@ export function F3HairlineAreaChart({
         <path
           d={areaPath}
           fill={`url(#${gradId})`}
-          opacity={Math.min(1, progress * 1.15)}
+          opacity={pArea}
         />
 
         {/* Lieflat F3 Hairline Area: one crisp vertical stem per day from floor to peak */}
@@ -149,11 +166,9 @@ export function F3HairlineAreaChart({
           const x = xOf(i);
           const yTarget = yOf(r.gmv_local);
           const isPeak = i === peakIdx;
-          const isPromo = r.is_promo === 1;
-          const stemProgress = Math.max(
-            0,
-            Math.min(1, (progress - (i / Math.max(1, series.length)) * 0.25) / 0.75),
-          );
+          const isPromo = isRowPromo(r);
+          const delay = Math.min(i * MOTION.STAGGER_DAY_MS, 380);
+          const stemProgress = MOTION.cubicOut(clamp01((elapsedMs - delay) / 280));
           const yCurrent = baseY - (baseY - yTarget) * stemProgress;
           const isHovered = hoveredIdx === i;
 
@@ -181,24 +196,25 @@ export function F3HairlineAreaChart({
           strokeLinecap="round"
           pathLength={1}
           strokeDasharray="1"
-          strokeDashoffset={1 - progress}
+          strokeDashoffset={1 - pLine}
+          opacity={pLine > 0.002 ? 1 : 0}
         />
 
         {/* Promo ticks & peak ringed dot */}
         {series.map((r, i) => {
           const isPeak = i === peakIdx;
-          const isPromo = r.is_promo === 1;
+          const isPromo = isRowPromo(r);
           const isHovered = hoveredIdx === i;
           if (!isPeak && !isPromo && !isHovered) return null;
 
           const x = xOf(i);
           const y = yOf(r.gmv_local);
           return (
-            <g key={`dot-${r.date}`} opacity={Math.max(0, Math.min(1, (progress - 0.55) / 0.45))}>
+            <g key={`dot-${r.date}`} opacity={pDot}>
               <circle
                 cx={x}
                 cy={y}
-                r={isPeak || isHovered ? 4.3 : 3.1}
+                r={(isPeak || isHovered ? 4.3 : 3.1) * pDot}
                 fill={CUSTOM.HERO}
                 stroke={CUSTOM.INK}
                 strokeWidth={1.25}
@@ -208,13 +224,13 @@ export function F3HairlineAreaChart({
                   x={Math.min(W - 34, Math.max(34, x))}
                   y={Math.max(12, y - 9)}
                   textAnchor="middle"
-                  fontSize={9.5}
+                  fontSize={12}
                   fontWeight={700}
                   fill={CUSTOM.INK}
                   className="tabular-nums"
                   style={{
                     paintOrder: "stroke",
-                    stroke: CUSTOM.CARD,
+                    stroke: "#F4FBE7",
                     strokeWidth: 3.5,
                   }}
                 >
@@ -240,16 +256,16 @@ export function F3HairlineAreaChart({
         )}
 
         {/* Date anchors */}
-        <text x={padL} y={H - 6} fontSize={9} fontWeight={600} fill={CUSTOM.MUTED}>
+        <text x={padL} y={H - 4} fontSize={12} fontFamily="JetBrains Mono, ui-monospace, monospace" fill={CUSTOM.INSIGHT_MUTED}>
           {firstDay}
         </text>
         <text
           x={W - padR}
-          y={H - 6}
+          y={H - 4}
           textAnchor="end"
-          fontSize={9}
-          fontWeight={600}
-          fill={CUSTOM.MUTED}
+          fontSize={12}
+          fontFamily="JetBrains Mono, ui-monospace, monospace"
+          fill={CUSTOM.INSIGHT_MUTED}
         >
           {lastDay}
         </text>
@@ -277,12 +293,12 @@ export function F3HairlineAreaChart({
         >
           <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-[#71717A]">
             <span>{hoveredRow.date}</span>
-            {hoveredRow.is_promo === 1 && (
+            {isRowPromo(hoveredRow) && (
               <span
                 className="rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold text-[#000000]"
                 style={{ backgroundColor: CUSTOM.HERO }}
               >
-                {t("q1.gmvPromoLabel")}
+                {t("card2.p2PromoLegend")}
               </span>
             )}
           </div>

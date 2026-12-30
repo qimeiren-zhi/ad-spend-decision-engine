@@ -3,34 +3,44 @@ import { MOTION } from "../../theme/customTokens";
 
 export interface ChartRevealState {
   containerRef: React.RefObject<HTMLDivElement>;
-  /** Eased animation progress in [0, 1] using quarticOut. */
+  /** Eased animation progress in [0, 1] using cubicOut. */
   progress: number;
+  /** Linear time progress in [0, 1]. */
+  rawProgress: number;
+  /** Elapsed milliseconds within the current animation cycle. */
+  elapsedMs: number;
   /** Increments every time the animation replays (useful for CSS key resets). */
   replayKey: number;
   /** Whether user prefers reduced motion. */
   reducedMotion: boolean;
-  /** Replay the entrance animation from 0 → 1. */
+  /** Replay the entrance animation from 0 -> 1. */
   replay: () => void;
 }
 
 /**
  * Shared reveal hook mirroring lieflat-chart's obsReveal pattern:
- * - Waits until scrolled into view via IntersectionObserver (threshold 0.2).
- * - Runs a single requestAnimationFrame tween eased by quarticOut.
+ * - Waits until scrolled into view via IntersectionObserver (threshold 0.12).
+ * - Runs a single requestAnimationFrame tween tracking linear rawProgress + elapsedMs
+ *   and eased cubicOut progress for choreographed multi-stage SVG motion.
+ * - Automatically replays whenever triggerKey changes after first entry.
  * - Immediately settles at 1 when prefers-reduced-motion is enabled.
  * - Supports click-to-replay via replay().
  */
-export function useChartReveal(durationMs: number = MOTION.ENTER_MS): ChartRevealState {
+export function useChartReveal(
+  durationMs: number = MOTION.ENTER_MS,
+  triggerKey?: string | number,
+): ChartRevealState {
   const containerRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef<number | null>(null);
   const hasEnteredRef = useRef(false);
+  const prevTriggerRef = useRef(triggerKey);
 
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
     if (typeof window === "undefined" || !window.matchMedia) return false;
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   });
 
-  const [progress, setProgress] = useState<number>(() => (reducedMotion ? 1 : 0));
+  const [rawProgress, setRawProgress] = useState<number>(() => (reducedMotion ? 1 : 0));
   const [replayKey, setReplayKey] = useState<number>(0);
 
   useEffect(() => {
@@ -40,7 +50,8 @@ export function useChartReveal(durationMs: number = MOTION.ENTER_MS): ChartRevea
       setReducedMotion(e.matches);
       if (e.matches) {
         if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-        setProgress(1);
+        rafRef.current = null;
+        setRawProgress(1);
       }
     };
     mq.addEventListener("change", onChange);
@@ -53,15 +64,16 @@ export function useChartReveal(durationMs: number = MOTION.ENTER_MS): ChartRevea
       rafRef.current = null;
     }
     if (reducedMotion) {
-      setProgress(1);
+      setRawProgress(1);
       return;
     }
-    setProgress(0);
+    setRawProgress(0);
     const start = performance.now();
+    const safeDuration = Math.max(120, durationMs);
     const tick = (now: number) => {
       const elapsed = now - start;
-      const raw = Math.min(1, elapsed / Math.max(120, durationMs));
-      setProgress(MOTION.quarticOut(raw));
+      const raw = Math.min(1, elapsed / safeDuration);
+      setRawProgress(raw);
       if (raw < 1) {
         rafRef.current = requestAnimationFrame(tick);
       } else {
@@ -76,13 +88,19 @@ export function useChartReveal(durationMs: number = MOTION.ENTER_MS): ChartRevea
     startTween();
   }, [startTween]);
 
+  // Initial scroll-into-view trigger
   useEffect(() => {
     if (reducedMotion) {
-      setProgress(1);
+      hasEnteredRef.current = true;
+      setRawProgress(1);
+      return;
+    }
+    if (hasEnteredRef.current) {
       return;
     }
     const node = containerRef.current;
     if (!node) {
+      hasEnteredRef.current = true;
       startTween();
       return;
     }
@@ -99,14 +117,45 @@ export function useChartReveal(durationMs: number = MOTION.ENTER_MS): ChartRevea
           io.disconnect();
         }
       },
-      { threshold: 0.15 },
+      { threshold: 0.12 },
     );
     io.observe(node);
     return () => {
       io.disconnect();
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
   }, [reducedMotion, startTween]);
 
-  return { containerRef, progress, replayKey, reducedMotion, replay };
+  // Cancel active RAF on unmount
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, []);
+
+  // Automatically replay when triggerKey changes after first entry
+  useEffect(() => {
+    if (prevTriggerRef.current !== triggerKey) {
+      prevTriggerRef.current = triggerKey;
+      if (hasEnteredRef.current) {
+        replay();
+      }
+    }
+  }, [triggerKey, replay]);
+
+  const effectiveRaw = reducedMotion ? 1 : rawProgress;
+  const elapsedMs = effectiveRaw * durationMs;
+  const progress = reducedMotion ? 1 : MOTION.cubicOut(effectiveRaw);
+
+  return {
+    containerRef,
+    progress,
+    rawProgress: effectiveRaw,
+    elapsedMs,
+    replayKey,
+    reducedMotion,
+    replay,
+  };
 }

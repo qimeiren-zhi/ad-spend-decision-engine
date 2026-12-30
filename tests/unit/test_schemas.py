@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from src.schemas import (
     ActionCard,
+    ActionScenarioForecast,
     AuditTrace,
     BacktestMetricSummary,
     BacktestReport,
@@ -637,6 +638,44 @@ class TestDecisionSnapshot:
             with pytest.raises(ValidationError):
                 _make_l0_snapshot(q3_actions=bad_q3)
 
+        # Q3 action card projections_by_scenario p_hit / fee_ratio_p10/p50/p90
+        for field_name, val in (
+            ("p_hit", 0.2),
+            ("fee_ratio_p10", 0.05),
+            ("fee_ratio_p50", 0.08),
+            ("fee_ratio_p90", "INF"),
+        ):
+            ok_forecast = ActionScenarioForecast(deterministic_fee_ratio=0.083)
+            bad_forecast = ok_forecast.model_copy(update={field_name: val})
+            bad_action = base.q3_actions.actions[0].model_copy(
+                update={
+                    "projections_by_scenario": {
+                        "lo": ok_forecast,
+                        "mid": bad_forecast,
+                        "hi": ok_forecast,
+                    }
+                }
+            )
+            bad_q3 = base.q3_actions.model_copy(update={"actions": [bad_action]})
+            with pytest.raises(ValidationError):
+                _make_l0_snapshot(q3_actions=bad_q3)
+
+        # Valid L0 deterministic forecasts inside projections_by_scenario pass
+        det_forecast = ActionScenarioForecast(deterministic_fee_ratio=0.083)
+        ok_action = base.q3_actions.actions[0].model_copy(
+            update={
+                "projections_by_scenario": {
+                    "lo": det_forecast,
+                    "mid": det_forecast,
+                    "hi": det_forecast,
+                }
+            }
+        )
+        ok_snap = _make_l0_snapshot(
+            q3_actions=base.q3_actions.model_copy(update={"actions": [ok_action]})
+        )
+        assert ok_snap.q3_actions.actions[0].projections_by_scenario is not None
+
         # Q4 scenario projection quantiles
         for field_name, val in (
             ("gmv_p10", 100.0),
@@ -649,6 +688,43 @@ class TestDecisionSnapshot:
             bad_q4 = base.q4_pivot.model_copy(update={"projections_by_scenario": projs})
             with pytest.raises(ValidationError):
                 _make_l0_snapshot(q4_pivot=bad_q4)
+
+    def test_action_scenario_forecast_validation(self) -> None:
+        ok = ActionScenarioForecast(
+            fee_ratio_p10=0.07,
+            fee_ratio_p50=0.08,
+            fee_ratio_p90="INF",
+            deterministic_fee_ratio=None,
+            p_hit=0.85,
+        )
+        assert ok.fee_ratio_p90 == "INF"
+        assert ok.p_hit == 0.85
+
+        # Extra fields forbidden
+        with pytest.raises(ValidationError):
+            ActionScenarioForecast(unexpected=1.0)  # type: ignore[call-arg]
+
+        # Raw non-finite floats rejected
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with pytest.raises(ValidationError):
+                ActionScenarioForecast(fee_ratio_p10=bad)
+            with pytest.raises(ValidationError):
+                ActionScenarioForecast(fee_ratio_p50=bad)
+            with pytest.raises(ValidationError):
+                ActionScenarioForecast(fee_ratio_p90=bad)
+            with pytest.raises(ValidationError):
+                ActionScenarioForecast(deterministic_fee_ratio=bad)
+            with pytest.raises(ValidationError):
+                ActionScenarioForecast(p_hit=bad)
+
+        # p_hit must be in [0, 1]
+        for out_of_range in (-0.01, 1.01):
+            with pytest.raises(ValidationError):
+                ActionScenarioForecast(p_hit=out_of_range)
+
+        # ActionCard defaults projections_by_scenario to None (backward compatible)
+        card = ActionCard(action_type="STOP", feasible=False)
+        assert card.projections_by_scenario is None
 
     def test_strict_enums_for_friction_q2_reason_and_q4_trigger(self) -> None:
         with pytest.raises(ValidationError):

@@ -1,11 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CUSTOM } from "../theme/customTokens";
 import type { ConnectionMode } from "../hooks/useDecisionSnapshot";
-import type {
-  DecisionSnapshot,
-  ScenarioOverrides,
-} from "../types/snapshot";
+import { CUSTOM } from "../theme/customTokens";
+import type { DecisionSnapshot, ScenarioOverrides } from "../types/snapshot";
 import { formatNumber } from "../utils/format";
 
 interface Props {
@@ -16,8 +13,8 @@ interface Props {
 }
 
 /**
- * Interactive L0 manual operating-point controls.
- * Lets operators specify baseline daily GMV (no ads) and expected sales per ad unit.
+ * Compact inline L0 manual operating-point controls rendered inside Card 3
+ * ONLY when meta.is_deterministic_l0 === true.
  */
 export function L0SliderPanel({
   snapshot,
@@ -73,19 +70,19 @@ export function L0SliderPanel({
   };
 
   return (
-    <div className="rounded-2xl border border-[#EAE9EC] bg-[#F5F5F7] p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <div className="rounded-2xl bg-white p-3.5 text-[12px]">
+      <div className="flex flex-wrap items-start justify-between gap-1.5">
         <div>
-          <div className="text-[13px] font-semibold text-[#000000]">
-            {t("q2.l0Panel.title")}
+          <div className="font-semibold text-[#000000]">
+            {t("card3.l0Panel.title")}
           </div>
           <p className="mt-0.5 text-[11.5px] text-[#6E6E73]">
-            {t("q2.l0Panel.subtitle")}
+            {t("card3.l0Panel.subtitle")}
           </p>
         </div>
         {ref && (
-          <span className="rounded-full border border-[#EAE9EC] bg-white px-2.5 py-0.5 text-[11px] text-[#6E6E73] tabular-nums">
-            {t("q2.l0Panel.refBounds", {
+          <span className="rounded-full bg-[#F5F5F7] px-2 py-0.5 font-mono text-[11px] text-[#6E6E73] tabular-nums">
+            {t("card3.l0Panel.refBounds", {
               min: formatNumber(mMin, 2),
               max: formatNumber(mMax, 2),
             })}
@@ -95,37 +92,54 @@ export function L0SliderPanel({
 
       {disabled && (
         <div
-          className="mt-2.5 rounded-xl border px-3 py-2 text-[11.5px]"
+          className="mt-2 rounded-xl px-2.5 py-1.5 text-[11.5px]"
           style={{
             backgroundColor: CUSTOM.CAUTION_BG,
-            borderColor: CUSTOM.CAUTION_BORDER,
             color: CUSTOM.CAUTION_INK,
           }}
         >
-          {t("q2.l0Panel.offlineDisabled")}
+          {t("card3.l0Panel.offlineDisabled")}
         </div>
       )}
 
-      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <label className="block">
-          <span className="ledgerix-micro-label mb-1 block">
-            {t("q2.l0Panel.g0Label")} ({snapshot.meta.display_currency})
-          </span>
-          <input
-            type="number"
-            min={0}
-            step={10}
-            disabled={disabled}
-            value={g0}
-            onChange={(e) => setG0(Number(e.target.value) || 0)}
-            className="h-9 w-full rounded-xl border border-[#EAE9EC] bg-white px-3 text-[13px] font-medium tabular-nums focus:border-[#000000] focus:outline-none disabled:opacity-50"
-          />
-        </label>
+      <div className="mt-2.5 space-y-2.5">
+        <div className="grid grid-cols-2 gap-2.5">
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-medium text-[#71717A]">
+              {t("card3.l0Panel.g0Label")} ({snapshot.meta.display_currency})
+            </span>
+            <input
+              type="number"
+              min={0}
+              step={10}
+              disabled={disabled}
+              value={g0}
+              onChange={(e) => setG0(Number(e.target.value) || 0)}
+              className="h-8 w-full rounded-xl bg-[#F5F5F7] px-2.5 font-mono text-[12px] font-medium text-[#000000] tabular-nums focus:outline-none focus:ring-1 focus:ring-black/25 disabled:opacity-50"
+            />
+          </label>
+
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-medium text-[#71717A]">
+              {t("card3.l0Panel.refDailySpend")}
+            </span>
+            <input
+              type="number"
+              min={0}
+              step={10}
+              disabled={disabled}
+              value={refDailySpend}
+              onChange={(e) => setRefDailySpend(e.target.value)}
+              placeholder={t("policyBar.budgetUnset")}
+              className="h-8 w-full rounded-xl bg-[#F5F5F7] px-2.5 font-mono text-[12px] font-medium text-[#000000] tabular-nums focus:outline-none focus:ring-1 focus:ring-black/25 disabled:opacity-50"
+            />
+          </label>
+        </div>
 
         <label className="block">
-          <span className="ledgerix-micro-label mb-1 flex items-center justify-between">
-            <span>{t("q2.l0Panel.mLabel")}</span>
-            <span className="font-semibold text-[#000000] tabular-nums">
+          <span className="mb-1 flex items-center justify-between text-[11px] font-medium text-[#71717A]">
+            <span>{t("card3.l0Panel.mLabel")}</span>
+            <span className="font-mono font-semibold text-[#000000] tabular-nums">
               {formatNumber(m, 2)}
             </span>
           </span>
@@ -137,43 +151,27 @@ export function L0SliderPanel({
             disabled={disabled}
             value={m}
             onChange={(e) => setM(Number(e.target.value))}
-            className="mt-2 w-full"
-          />
-        </label>
-
-        <label className="block">
-          <span className="ledgerix-micro-label mb-1 block">
-            {t("q2.l0Panel.refDailySpend")}
-          </span>
-          <input
-            type="number"
-            min={0}
-            step={10}
-            disabled={disabled}
-            value={refDailySpend}
-            onChange={(e) => setRefDailySpend(e.target.value)}
-            placeholder={t("policyBar.unsetPlaceholder")}
-            className="h-9 w-full rounded-xl border border-[#EAE9EC] bg-white px-3 text-[13px] font-medium tabular-nums focus:border-[#000000] focus:outline-none disabled:opacity-50"
+            className="mono-slider w-full"
           />
         </label>
       </div>
 
-      <div className="mt-3 flex items-center justify-end gap-2">
+      <div className="mt-2.5 flex items-center justify-end gap-2">
         <button
           type="button"
           onClick={handleReset}
           disabled={disabled}
-          className="rounded-full border border-[#EAE9EC] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#3A3A3C] hover:bg-[#EFEFF2] disabled:opacity-45"
+          className="rounded-full bg-[#F5F5F7] px-3 py-1 text-[11.5px] font-medium text-[#3A3A3C] hover:bg-[#EAE9EE] disabled:opacity-45"
         >
-          {t("q2.l0Panel.reset")}
+          {t("card3.l0Panel.reset")}
         </button>
         <button
           type="button"
           onClick={handleApply}
           disabled={disabled}
-          className="rounded-full bg-[#000000] px-4 py-1.5 text-[12px] font-medium text-white hover:opacity-85 disabled:opacity-45"
+          className="rounded-full bg-[#000000] px-3.5 py-1 text-[11.5px] font-medium text-white hover:opacity-85 disabled:opacity-45"
         >
-          {t("q2.l0Panel.apply")}
+          {t("card3.l0Panel.apply")}
         </button>
       </div>
     </div>

@@ -1,36 +1,41 @@
 /**
- * Ledgerix-inspired high-contrast design tokens for Fee-Ratio Decision Engine.
+ * High-contrast Bento design tokens aligned with FRONTEND_SPEC.md v1.0.
  *
- * Single locked palette — DO NOT use lieflat-chart paper-gray (#F0EFEB)
- * or built-in presets (porcelain / palm / wire).
- *
+ * Surface hierarchy: Pure white canvas (#FFFFFF) + flat borderless Bento cards (#F5F5F7).
  * Contrast rule: ALWAYS pair #000000 ink on #C2FF47 fill.
  * NEVER render #C2FF47 text on a light/white surface.
  */
 
 export const CUSTOM = {
   // Surfaces
-  CANVAS: "#F5F5F7",
+  CANVAS: "#FFFFFF",
+  BENTO: "#F5F5F7",
+  BENTO_ALT: "#EAE9EE",
   CARD: "#FFFFFF",
-  CARD_DARK: "#0B0B0D",
+  CARD_DARK: "#18181B",
   SURFACE_ALT: "#EFEFF2",
 
   // Ink & Neutrals
   INK: "#000000",
   INK_SUB: "#3A3A3C",
+  INK_DARK: "#18181B",
   MUTED: "#6E6E73",
   MICRO_LABEL: "#71717A",
-  HAIRLINE: "#EAE9EC",
-  BORDER: "#E5E5EA",
-  GRID: "#E5E5EA",
+  HAIRLINE: "#E2E1E6",
+  BORDER: "#E5E4E8",
+  GRID: "#E2E1E6",
   FAINT: "#A1A1AA",
+  PULSE_MUTED: "#CBCAD0",
 
-  // Hero Accent (Acid Lime)
+  // Hero Accent (Acid Lime <= 8% area, ALWAYS paired with #000000 ink)
   HERO: "#C2FF47",
   HERO_INK: "#000000",
   HERO_DARK_TEXT: "#3F6212",
-  HERO_SOFT_BG: "#F4FCE6",
-  HERO_SOFT_END: "#E2FAAD",
+  HERO_SOFT_BG: "#F2FCE2",
+  HERO_SOFT_END: "#DEF9A4",
+  INSIGHT_MUTED: "#5B6354",
+  INSIGHT_BAR_MUTED: "#B7C4A2",
+  INSIGHT_GRID: "#8E9E75",
 
   // Semantic Status Tokens (WCAG >= 4.5:1 text contrast on tinted surface)
   OK_BG: "#F2FCE2",
@@ -47,19 +52,33 @@ export const CUSTOM = {
 
   // Gradients & Shadows
   INSIGHT_GRADIENT:
-    "radial-gradient(ellipse at top right, rgba(194,255,71,0.22), transparent 62%), linear-gradient(145deg, #FFFFFF 45%, #F4FCE6 100%)",
-  DARK_GLOW:
-    "radial-gradient(ellipse at top right, rgba(194,255,71,0.18), transparent 60%)",
+    "radial-gradient(circle at 50% 42%, #FAFDF4 0%, #F2F9E4 52%, #DEF9A4 100%)",
   CARD_SHADOW: "0 4px 20px rgba(0,0,0,0.03)",
   TOOLTIP_SHADOW: "0 10px 28px rgba(0,0,0,0.10)",
 } as const;
 
 export const MOTION = {
-  ENTER_MS: 850,
-  ENTER_SLOW_MS: 1100,
-  STAGGER_STEM_MS: 22,
-  STAGGER_RUNG_MS: 90,
-  quarticOut: (t: number): number => 1 - Math.pow(1 - t, 4),
+  HERO_CURVE_MS: 500, // User-locked 0.5s pen-stroke curve from Day 1 to tau
+  HERO_TOTAL_MS: 880, // 3-stage Hero choreography total duration
+  ENTER_MS: 900,
+  ENTER_SLOW_MS: 1150,
+  STAGGER_DAY_MS: 15,
+  STAGGER_STEM_MS: 18,
+  STAGGER_BAR_MS: 100,
+  STAGGER_ROW_MS: 60,
+  STAGGER_RUNG_MS: 120,
+  cubicOut: (t: number): number => {
+    const c = Math.max(0, Math.min(1, t));
+    return 1 - Math.pow(1 - c, 3);
+  },
+  quarticOut: (t: number): number => {
+    const c = Math.max(0, Math.min(1, t));
+    return 1 - Math.pow(1 - c, 4);
+  },
+  easeStroke: (t: number): number => {
+    const c = Math.max(0, Math.min(1, t));
+    return c < 0.5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2) / 2;
+  },
 } as const;
 
 export const SHAPE = {

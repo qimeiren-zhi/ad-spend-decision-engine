@@ -28,6 +28,7 @@ from .exceptions import (
 )
 from .snapshot import (
     ActionCard,
+    ActionScenarioForecast,
     ActionType,
     AuditTrace,
     BudgetStateMeta,
@@ -50,6 +51,7 @@ from .snapshot import (
     Q4BlockedReason,
     Q4Pivot,
     Q4TriggerMode,
+    ScaleHurdle,
     ScenarioProjection,
     SnapshotMeta,
     StatusQuoProjection,
@@ -99,6 +101,8 @@ __all__ = [
     "GuardrailInfo",
     "Q2Feasibility",
     "ActionCard",
+    "ActionScenarioForecast",
+    "ScaleHurdle",
     "Q3Actions",
     "ScenarioProjection",
     "DailyAllocation",
