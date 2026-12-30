@@ -6,11 +6,13 @@
 
 **把 TikTok Shop 月中控费从“凭经验赌博”，变成数据化、概率化的策略推演。**
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Open%20App-C2FF47?labelColor=18181B)](https://ad-spend-decision-engine.vercel.app/)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)](src/api/main.py)
 [![React 18](https://img.shields.io/badge/React-18%20%2B%20TypeScript-61DAFB?logo=react&logoColor=black)](web/package.json)
 [![Bilingual UI](https://img.shields.io/badge/UI-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-222222)](web/src/locales/)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Open%20App-C2FF47?labelColor=18181B)](https://ad-spend-decision-engine.vercel.app/)
+
+> **在线体验（Live Demo）：** **[https://ad-spend-decision-engine.vercel.app/](https://ad-spend-decision-engine.vercel.app/)** *（内置脱敏演示数据，无需登录，打开即可交互试算）*
 
 **费比决策引擎**面向跨境电商运营团队与管理者，用于打通 **TikTok Shop 平台广告 ROI** 与**公司月末考核费比**之间的断层。在月中任意时间点，系统都能客观评估当月费比还能不能控回目标线，量化对比 **停投 / 缩投 / 扩投** 的结果，或在客观救不回来时给出**转向冲当月 GMV** 的每日预算分配方案。
 
