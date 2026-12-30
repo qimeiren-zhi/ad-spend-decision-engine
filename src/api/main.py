@@ -64,7 +64,7 @@ def _get_cors_origins() -> list[str]:
     origins = list(_DEFAULT_CORS_ORIGINS)
     extra = os.environ.get("CORS_ORIGINS", "")
     for item in extra.split(","):
-        cleaned = item.strip()
+        cleaned = item.strip().rstrip("/")
         if cleaned and cleaned not in origins:
             origins.append(cleaned)
     return origins

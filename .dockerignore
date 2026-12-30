@@ -1,0 +1,15 @@
+.git
+.gitignore
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+web
+源数据
+reports
+docs
+tests
+scripts
+.env
+.env.local

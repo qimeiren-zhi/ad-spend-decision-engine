@@ -65,6 +65,21 @@ def client() -> TestClient:
 
 
 class TestHealthAndDemo:
+    def test_cors_origins_strips_whitespace_and_trailing_slashes(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from src.api.main import _get_cors_origins
+
+        monkeypatch.setenv(
+            "CORS_ORIGINS",
+            " https://example.vercel.app/ , https://preview.example.app/// , ",
+        )
+        origins = _get_cors_origins()
+        assert "https://example.vercel.app" in origins
+        assert "https://preview.example.app" in origins
+        assert "https://example.vercel.app/" not in origins
+        assert "" not in origins
+
     def test_health(self, client: TestClient) -> None:
         resp = client.get("/health")
         assert resp.status_code == 200
