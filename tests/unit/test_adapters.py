@@ -28,6 +28,9 @@ from src.schemas import (
 )
 
 RAW_DIR = Path(__file__).resolve().parents[2] / "源数据"
+SKIP_NO_RAW = pytest.mark.skipif(
+    not RAW_DIR.exists(), reason="Local raw data directory not present"
+)
 DEC_PROTO_PATH = RAW_DIR / "月度费比测算表Excel原型_12月历史数据.xlsx"
 JAN_PATH = RAW_DIR / "1月历史数据_部分.xlsx"
 AUG_NOV_PATH = RAW_DIR / "8月-11月GMV侧汇总数据.xlsx"
@@ -68,6 +71,7 @@ class TestTier3Isolation:
                 adapter.load_excel(DEC_PROTO_PATH, sheet_name=f"  {sheet_name}  ")
             mock_open.assert_not_called()
 
+    @SKIP_NO_RAW
     def test_auto_select_skips_and_audits_all_tier3_sheets(self) -> None:
         adapter = ExcelCsvAdapter()
         table, audit = adapter.load_excel(DEC_PROTO_PATH, store_id="Store_Dec")
@@ -79,6 +83,7 @@ class TestTier3Isolation:
         assert table.rows[0].date == date(2025, 12, 1)
         assert table.rows[-1].date == date(2025, 12, 31)
 
+    @SKIP_NO_RAW
     def test_nonexistent_sheet_raises(self) -> None:
         adapter = ExcelCsvAdapter()
         with pytest.raises(ValueError, match="not found"):
@@ -94,6 +99,7 @@ class TestTier3Isolation:
             adapter.load_excel(fp)
 
 
+@SKIP_NO_RAW
 class TestRealRawDataIngestionAndMerge:
     def test_load_dec_preserves_tier2_tail_and_skips_blank_rows(self) -> None:
         adapter = ExcelCsvAdapter()

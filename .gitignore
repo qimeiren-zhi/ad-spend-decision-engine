@@ -11,6 +11,7 @@ docs/math_spec_v1_2.md
 docs/math_spec_v1_3.md
 docs/math_spec_v1_4.md
 docs/math_spec_v1_5.md
+docs/math_spec_v1_6.md
 docs/math_spec_review.md
 docs/math_spec_v1_1_acceptance.md
 docs/math_spec_v1_2_acceptance.md
@@ -38,4 +39,5 @@ Thumbs.db
 # Local validation scripts/reports containing un-anonymized raw-store outputs
 reports/
 docs/validation/internal/
+docs/validation/FRONTEND_AUDIT_V2_RESPONSE.md
 scripts/internal/
