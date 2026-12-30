@@ -10,10 +10,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)](src/api/main.py)
 [![React 18](https://img.shields.io/badge/React-18%20%2B%20TypeScript-61DAFB?logo=react&logoColor=black)](web/package.json)
 [![Bilingual UI](https://img.shields.io/badge/UI-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-222222)](web/src/locales/)
-![Live Demo](https://img.shields.io/badge/Live%20Demo-Coming%20Soon-C2FF47?labelColor=18181B)
-<!-- Once deployed to Vercel, replace the badge above with:
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Open%20App-C2FF47?labelColor=18181B)](https://<your-vercel-app>.vercel.app)
--->
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Open%20App-C2FF47?labelColor=18181B)](https://ad-spend-decision-engine.vercel.app/)
 
 **Fee-Ratio Decision Engine** helps cross-border e-commerce teams reconcile daily **TikTok Shop ad ROI** with month-end **company fee-ratio KPIs**. At any day of the month, it estimates whether a store can still hit its fee-ratio target, compares concrete spend paths (**Pause / Throttle / Scale**), and shows when to pivot remaining budget into **GMV growth** for the next month.
 
@@ -175,7 +172,7 @@ Open the local URL shown by Vite (usually `http://127.0.0.1:5173` or `5174`). Cl
 
 ### 3. Cloud Deployment (Railway + Vercel)
 
-- **Live Demo:** `https://<your-vercel-app>.vercel.app` *(placeholder — update after deployment)*
+- **Live Demo:** [https://ad-spend-decision-engine.vercel.app/](https://ad-spend-decision-engine.vercel.app/)
 - **Backend (Railway):** Deploy from the repository root using [`Dockerfile`](Dockerfile), and set `CORS_ORIGINS` to your Vercel domain.
 - **Frontend (Vercel):** Deploy the `web/` directory (`web/vercel.json`) and set `VITE_API_BASE_URL` to your Railway backend URL (see [`web/.env.example`](web/.env.example)). Built-in offline snapshots keep the demo usable even while the backend warms up.
 
