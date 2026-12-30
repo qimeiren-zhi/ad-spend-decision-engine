@@ -268,14 +268,6 @@ export function Q4PivotCard({
                       >
                         <td className="whitespace-nowrap px-3 py-1.5 font-medium text-[#000000]">
                           <span>{t(`enums.scenarioShort.${sk}`)}</span>
-                          {isPrimary && (
-                            <span
-                              className="ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-[#000000]"
-                              style={{ backgroundColor: CUSTOM.HERO }}
-                            >
-                              {t("card5.primaryBadge")}
-                            </span>
-                          )}
                         </td>
                         <td className="whitespace-nowrap px-2 py-1.5 text-right font-mono text-[#18181B]">
                           {isL0

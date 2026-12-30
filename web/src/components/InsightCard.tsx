@@ -11,6 +11,7 @@ import type {
 } from "../types/snapshot";
 import {
   formatCompactCurrency,
+  formatCurrency,
   formatFeeRatio,
   formatNumber,
   formatPct,
@@ -405,16 +406,27 @@ export function InsightCard({
     );
   };
 
+  const formatInsightAmount = (
+    val: number | null | undefined,
+    cur: string,
+  ): string =>
+    val !== null &&
+    val !== undefined &&
+    Number.isFinite(val) &&
+    Math.abs(val) < 1000
+      ? formatCurrency(val, cur, 0)
+      : formatCompactCurrency(val, cur);
+
   // Formatted interpolation params for Page 1 & Page 2
   const p1Fmt: Record<string, string | number> = {
-    max85: formatCompactCurrency(p1State.params.max85, currency),
+    max85: formatInsightAmount(p1State.params.max85, currency),
     reqRoi: formatNumber(p1State.params.reqRoi, 2),
     hurdleRoi: formatNumber(p1State.params.hurdleRoi, 2),
     sqHit: formatPct(p1State.params.sqHit, 0),
     stopHit: formatPct(p1State.params.stopHit, 0),
     remDays: p1State.params.remDays ?? 0,
-    lo: formatCompactCurrency(p1State.params.lo, currency),
-    hi: formatCompactCurrency(p1State.params.hi, currency),
+    lo: formatInsightAmount(p1State.params.lo, currency),
+    hi: formatInsightAmount(p1State.params.hi, currency),
     bestScenario: p1State.params.bestScenario
       ? t(`enums.scenarioShort.${p1State.params.bestScenario}`)
       : "—",
@@ -436,7 +448,7 @@ export function InsightCard({
         : "—",
     actual: formatFeeRatio(p1State.params.actual, 2),
     target: formatFeeRatio(p1State.params.target, 2),
-    spend: formatCompactCurrency(p1State.params.spend, currency),
+    spend: formatInsightAmount(p1State.params.spend, currency),
   };
 
   const p2Fmt: Record<string, string | number> = {
