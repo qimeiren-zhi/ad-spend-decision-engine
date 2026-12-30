@@ -5,12 +5,16 @@ import type {
   DecisionSnapshot,
   DemoBundleResponse,
   EvaluateApiRequest,
+  MonthEndSummary,
+  MonthEndSummaryApiRequest,
   OfflineSnapshotMap,
+  PromoCalendarParseResponse,
   PromoPresetResponse,
   RawCanonicalTable,
   StorePolicyConfig,
   ValidateApiResponse,
 } from "../types/snapshot";
+import { normalizePromoDates } from "../utils/promoCalendar";
 
 const DEFAULT_API_BASE = "http://127.0.0.1:8000";
 
@@ -74,6 +78,7 @@ export interface OfflineDemoBundle {
   available_decision_dates: string[];
   default_decision_date: string;
   promo_presets: string[];
+  promo_dates: string[];
 }
 
 export interface OfflineSnapshotResolution {
@@ -145,12 +150,15 @@ export function resolveOfflineSnapshot(
 }
 
 export async function loadOfflineDemoBundle(): Promise<OfflineDemoBundle> {
-  const [tableRes, policyRes, backtestRes, snapsRes] = await Promise.all([
-    fetch("/demo/store_alpha_sea_table.json"),
-    fetch("/demo/store_alpha_sea_policy.json"),
-    fetch("/demo/backtest_report_2025_12.json"),
-    fetch("/demo/offline_snapshots.json"),
-  ]);
+  const base = import.meta.env.BASE_URL;
+  const [tableRes, policyRes, backtestRes, snapsRes, promoDatesRes] =
+    await Promise.all([
+      fetch(`${base}demo/store_alpha_sea_table.json`),
+      fetch(`${base}demo/store_alpha_sea_policy.json`),
+      fetch(`${base}demo/backtest_report_2025_12.json`),
+      fetch(`${base}demo/offline_snapshots.json`),
+      fetch(`${base}demo/store_alpha_sea_promo_dates.json`).catch(() => null),
+    ]);
 
   if (!tableRes.ok || !policyRes.ok || !backtestRes.ok || !snapsRes.ok) {
     throw new Error("Failed to load static offline demo bundle from /demo/.");
@@ -160,6 +168,18 @@ export async function loadOfflineDemoBundle(): Promise<OfflineDemoBundle> {
   const policy = (await policyRes.json()) as StorePolicyConfig;
   const backtest = (await backtestRes.json()) as BacktestReport;
   const snapshots = (await snapsRes.json()) as OfflineSnapshotMap;
+
+  let promo_dates: string[];
+  if (promoDatesRes && promoDatesRes.ok) {
+    const rawPromo = (await promoDatesRes.json()) as unknown;
+    promo_dates = Array.isArray(rawPromo)
+      ? normalizePromoDates(rawPromo.filter((x): x is string => typeof x === "string"))
+      : normalizePromoDates(table.rows.filter((r) => r.is_promo === 1).map((r) => r.date));
+  } else {
+    promo_dates = normalizePromoDates(
+      table.rows.filter((r) => r.is_promo === 1).map((r) => r.date),
+    );
+  }
 
   const dateSet = new Set<string>();
   for (const key of Object.keys(snapshots)) {
@@ -179,6 +199,7 @@ export async function loadOfflineDemoBundle(): Promise<OfflineDemoBundle> {
     available_decision_dates,
     default_decision_date,
     promo_presets: KNOWN_OFFLINE_PRESETS,
+    promo_dates,
   };
 }
 
@@ -233,6 +254,23 @@ export async function backtestLive(
   return (await res.json()) as BacktestReport;
 }
 
+export async function parsePromoCalendar(
+  file: File,
+): Promise<PromoCalendarParseResponse> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await fetchWithTimeout(
+    `${API_BASE_URL}/parse-promo-calendar`,
+    {
+      method: "POST",
+      body: formData,
+    },
+    15000,
+  );
+  if (!res.ok) throw await parseErrorResponse(res);
+  return (await res.json()) as PromoCalendarParseResponse;
+}
+
 export async function fetchPromoPresetLive(
   presetName: string,
 ): Promise<PromoPresetResponse> {
@@ -243,4 +281,20 @@ export async function fetchPromoPresetLive(
   );
   if (!res.ok) throw await parseErrorResponse(res);
   return (await res.json()) as PromoPresetResponse;
+}
+
+export async function fetchMonthEndSummaryLive(
+  payload: MonthEndSummaryApiRequest,
+): Promise<MonthEndSummary> {
+  const res = await fetchWithTimeout(
+    `${API_BASE_URL}/month-end-summary`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    10000,
+  );
+  if (!res.ok) throw await parseErrorResponse(res);
+  return (await res.json()) as MonthEndSummary;
 }

@@ -5,8 +5,8 @@
 @layer base {
   html,
   body {
-    background-color: #f5f5f7;
-    color: #000000;
+    background-color: #ffffff;
+    color: #18181b;
     font-family:
       "Urbanist",
       "Inter",
@@ -14,6 +14,7 @@
       BlinkMacSystemFont,
       "Segoe UI",
       "PingFang SC",
+      "HarmonyOS Sans SC",
       "Microsoft YaHei",
       sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -29,32 +30,97 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ledgerix-card {
-  background-color: #ffffff;
-  border: 1px solid #eae9ec;
+/* Borderless flat Bento surfaces (single surface contrast layer on #FFFFFF canvas) */
+.bento-card {
+  background-color: #f5f5f7;
   border-radius: 24px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
 }
 
-.ledgerix-insight-card {
-  background:
-    radial-gradient(ellipse at top right, rgba(194, 255, 71, 0.22), transparent 62%),
-    linear-gradient(145deg, #ffffff 42%, #f4fce6 100%);
-  border: 1px solid #e2f1c2;
+.bento-insight-card {
+  background: radial-gradient(
+    circle at 50% 42%,
+    #fafdf4 0%,
+    #f2f9e4 52%,
+    #def9a4 100%
+  );
   border-radius: 24px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
 }
 
-.ledgerix-micro-label {
-  font-size: 10.5px;
-  line-height: 1.2;
+.micro-label {
+  font-size: 11px;
+  line-height: 1.25;
   font-weight: 600;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #71717a;
 }
 
-/* Smooth Ledgerix & Lieflat reveal animations */
+/* Borderless underline tab */
+.u-tab {
+  position: relative;
+  color: #8e8e93;
+  padding-bottom: 3px;
+  transition: color 0.15s ease;
+  white-space: nowrap;
+}
+
+.u-tab:hover {
+  color: #18181b;
+}
+
+.u-tab.is-active {
+  color: #000000;
+  font-weight: 600;
+}
+
+.u-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background-color: #000000;
+  border-radius: 1px;
+}
+
+/* Monochrome minimalist slider (6% – 30%) */
+input[type="range"].mono-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 3.5px;
+  background: #d3d2d4;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].mono-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: #000000;
+  border: 2.5px solid #c2ff47;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+input[type="range"].mono-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+input[type="range"].mono-slider::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: #000000;
+  border: 2.5px solid #c2ff47;
+  cursor: pointer;
+}
+
+/* Smooth reveal animations */
 @keyframes lxFadeIn {
   from {
     opacity: 0;
@@ -98,6 +164,25 @@
   animation: lxSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes lxDetailEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lx-detail-enter {
+  animation: lxDetailEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-scenario-transition {
+  transition: all 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .lx-pop {
   transform-box: fill-box;
   transform-origin: center;
@@ -113,10 +198,14 @@
 @media (prefers-reduced-motion: reduce) {
   .lx-fade,
   .lx-slide-up,
+  .lx-detail-enter,
   .lx-pop {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+  .hero-scenario-transition {
+    transition: none !important;
   }
   .lx-draw {
     animation: none !important;
@@ -140,10 +229,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #d4d4d8;
+  background: #d3d2d4;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #a1a1aa;
+  background: #8e8e93;
 }

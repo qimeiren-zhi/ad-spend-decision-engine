@@ -74,6 +74,7 @@ def preprocess(
     table: RawCanonicalTable,
     decision_date: date,
     policy: StorePolicyConfig,
+    promo_dates_override: Optional[list[date]] = None,
 ) -> PreprocessResult:
     """Execute Step 1: validate decision date, discard non-exogenous future data, compute causal fields."""
     month_total_days = calendar.monthrange(decision_date.year, decision_date.month)[1]
@@ -89,17 +90,25 @@ def preprocess(
         for day_num in range(decision_date.day + 1, month_total_days + 1)
     ]
     remaining_date_set = set(remaining_dates)
+    override_set: Optional[set[date]] = (
+        set(promo_dates_override) if promo_dates_override is not None else None
+    )
 
     sorted_rows = sorted(table.rows, key=lambda r: r.date)
 
     # STRICT ZERO LEAKAGE: only extract exogenous is_promo for remaining future dates.
     # All other future fields (gmv_local, gr_local, refund_local, spend_ad, etc.) are discarded.
-    future_promo_map: dict[date, Literal[0, 1]] = {d: 0 for d in remaining_dates}
+    if override_set is not None:
+        future_promo_map: dict[date, Literal[0, 1]] = {
+            d: (1 if d in override_set else 0) for d in remaining_dates
+        }
+    else:
+        future_promo_map = {d: 0 for d in remaining_dates}
     raw_hist = []
     for row in sorted_rows:
         if row.date <= decision_date:
             raw_hist.append(row)
-        elif row.date in remaining_date_set:
+        elif override_set is None and row.date in remaining_date_set:
             future_promo_map[row.date] = row.is_promo
 
     hist_dates = [r.date for r in raw_hist]
@@ -119,6 +128,11 @@ def preprocess(
         spend_ad_val = float(row.spend_ad) if row.spend_ad is not None else None
         spend_other_val = float(row.spend_other_ad)
         spend_tot_ad = (spend_ad_val + spend_other_val) if spend_ad_val is not None else None
+        is_promo_val: Literal[0, 1] = (
+            (1 if row.date in override_set else 0)
+            if override_set is not None
+            else row.is_promo
+        )
 
         hist_rows.append(
             PreprocessedRow(
@@ -132,7 +146,7 @@ def preprocess(
                 spend_tot_ad=spend_tot_ad,
                 ad_gr_ad=float(row.ad_gr_ad) if row.ad_gr_ad is not None else None,
                 attr_share=float(row.attr_share) if row.attr_share is not None else None,
-                is_promo=row.is_promo,
+                is_promo=is_promo_val,
                 is_cold_start=cs_flag,
             )
         )

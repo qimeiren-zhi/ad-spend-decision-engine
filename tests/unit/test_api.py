@@ -68,7 +68,7 @@ class TestHealthAndDemo:
     def test_health(self, client: TestClient) -> None:
         resp = client.get("/health")
         assert resp.status_code == 200
-        assert resp.json() == {"status": "ok", "spec_version": "1.6"}
+        assert resp.json() == {"status": "ok", "spec_version": "1.7"}
 
     def test_demo_strict_json_and_ssot_metadata(self, client: TestClient) -> None:
         resp = client.get("/demo")
@@ -78,7 +78,7 @@ class TestHealthAndDemo:
         assert isinstance(payload, dict)
         assert payload["default_decision_date"] == "2025-12-20"
         assert payload["snapshot"]["meta"]["is_anonymized_demo"] is True
-        assert payload["snapshot"]["audit_trace"]["spec_version"] == "1.6"
+        assert payload["snapshot"]["audit_trace"]["spec_version"] == "1.7"
         assert "vn_sea_promo_preset" in payload["promo_presets"]
         assert len(payload["available_decision_dates"]) > 0
         # No end-of-month dates with H = 0

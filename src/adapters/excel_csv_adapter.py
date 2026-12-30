@@ -505,42 +505,84 @@ class ExcelCsvAdapter:
         return table, audit
 
     def load_promo_calendar(self, csv_path: str | Path) -> dict[date, int]:
-        """Load an exogenous promo calendar CSV.
+        """Load an exogenous promo calendar from ``.csv``, ``.xlsx``, or ``.xlsm``.
 
-        Decodes strictly with ``utf-8-sig`` first and falls back to ``gbk`` only on
-        ``UnicodeDecodeError`` so UTF-8 Chinese labels (e.g. ``'大促'``) are never mojibaked.
-        Completely ignores ``spend_lo`` and ``spend_hi`` columns.
+        For CSV files, decodes strictly with ``utf-8-sig`` first and falls back to
+        ``gbk`` only on ``UnicodeDecodeError`` so UTF-8 Chinese labels (e.g. ``'大促'``)
+        are never mojibaked. Recognizes ``date`` / ``日期`` (required), optional
+        ``is_promo`` / ``是否大促``, and optional ``day_type`` / ``类型``; ignores
+        descriptive columns such as ``event_name`` / ``活动名称``, ``spend_lo``, and
+        ``spend_hi``.
         """
-        text = _decode_csv_bytes(Path(csv_path).read_bytes())
+        path = Path(csv_path)
+        ext = path.suffix.lower()
 
-        reader = csv.DictReader(io.StringIO(text))
-        if reader.fieldnames is None:
-            return {}
+        if ext in (".xlsx", ".xlsm"):
+            wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+            try:
+                if not wb.sheetnames:
+                    return {}
+                ws = wb[wb.sheetnames[0]]
+                row_iter = ws.iter_rows(values_only=True)
+                header_row = next(row_iter, None)
+                if header_row is None:
+                    return {}
+                headers = [str(cell) if cell is not None else "" for cell in header_row]
+                raw_rows: list[tuple[Any, ...]] = list(row_iter)
+            finally:
+                wb.close()
+        else:
+            text = _decode_csv_bytes(path.read_bytes())
+            reader = csv.reader(io.StringIO(text))
+            first_row = next(reader, None)
+            if first_row is None:
+                return {}
+            headers = list(first_row)
+            raw_rows = [tuple(r) for r in reader]
 
-        norm_fields = {_normalize_header(f): f for f in reader.fieldnames if f is not None}
-        date_key = norm_fields.get("date") or norm_fields.get("日期")
-        if date_key is None:
+        norm_fields = {_normalize_header(h): idx for idx, h in enumerate(headers) if _normalize_header(h)}
+        date_idx = norm_fields.get("date")
+        if date_idx is None:
+            date_idx = norm_fields.get("日期")
+        if date_idx is None:
             raise ValueError(
                 f"Promo calendar {csv_path} missing required 'date' column. "
-                f"Headers: {reader.fieldnames!r}"
+                f"Headers: {headers!r}"
             )
-        day_type_key = norm_fields.get("day_type")
-        is_promo_key = norm_fields.get("is_promo")
+        is_promo_idx = norm_fields.get("is_promo")
+        if is_promo_idx is None:
+            is_promo_idx = norm_fields.get("是否大促")
+        day_type_idx = norm_fields.get("day_type")
+        if day_type_idx is None:
+            day_type_idx = norm_fields.get("类型")
 
         promo_map: dict[date, int] = {}
-        for row in reader:
-            raw_date = row.get(date_key)
+        for row_num, raw_row in enumerate(raw_rows, start=2):
+            if _is_blank_row(raw_row):
+                continue
+            raw_date = _cell_at(raw_row, date_idx)
             if _is_missing(raw_date):
                 continue
-            d = _parse_date(raw_date)
+            try:
+                d = _parse_date(raw_date)
+            except ValueError as exc:
+                raise ValueError(
+                    f"Promo calendar {csv_path} row {row_num} has invalid date: {exc}"
+                ) from exc
 
             flag = 1
-            if is_promo_key is not None and not _is_missing(row.get(is_promo_key)):
-                flag = _parse_is_promo(row.get(is_promo_key))
-            elif day_type_key is not None:
-                raw_type = row.get(day_type_key)
-                norm_type = "" if raw_type is None else _normalize_spaces(raw_type).lower()
-                if norm_type in ("", "promo", "大促", "1"):
+            raw_is_promo = _cell_at(raw_row, is_promo_idx)
+            if is_promo_idx is not None and not _is_missing(raw_is_promo):
+                flag = _parse_is_promo(raw_is_promo)
+            elif day_type_idx is not None:
+                raw_type = _cell_at(raw_row, day_type_idx)
+                if raw_type is None:
+                    norm_type = ""
+                elif isinstance(raw_type, bool):
+                    norm_type = "1" if raw_type else "0"
+                else:
+                    norm_type = _normalize_spaces(str(raw_type)).lower()
+                if norm_type in ("", "promo", "大促", "1", "true", "yes"):
                     flag = 1
                 else:
                     flag = 0

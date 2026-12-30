@@ -302,20 +302,47 @@ def estimate(
         g0_k_tilde = max(0.0, g_bar_tilde - m_k * s_bar_tilde)
         scenarios[k] = (g0_k_tilde * g_ref, m_k)
 
-    # Weighted spend-controlled promo multiplier psi_promo
+    # Local-in-time spend-controlled promo multiplier psi_promo
+    # (reuses WLS_HALF_LIFE_DAYS=14; multiplicative identity floor max(1.0, ratio))
     if overrides.promo_multiplier is not None:
         psi_promo = float(overrides.promo_multiplier)
         promo_source: PromoSource = "USER_OVERRIDE"
     elif len(w_p) >= MIN_PROMO_DAYS_FOR_EST:
-        days_ago_p = np.array([(decision_date - r.date).days for r in w_p], dtype=np.float64)
-        w_p_arr = np.power(2.0, -days_ago_p / float(WLS_HALF_LIFE_DAYS))
-        g_p_tilde = np.array([r.g_c / g_ref for r in w_p], dtype=np.float64)
-        s_p_tilde = np.array([r.s_c / g_ref for r in w_p], dtype=np.float64)
-        dow_p = np.array([psi_dow[r.date.weekday()] for r in w_p], dtype=np.float64)
-        num = float(np.sum(w_p_arr * g_p_tilde))
-        den = float(np.sum(w_p_arr * dow_p * (g0_fit_tilde + b1_clipped * s_p_tilde)))
+        half_life_f = float(WLS_HALF_LIFE_DAYS)
+        g_np_tilde = np.array(
+            [(rn.g_c / g_ref) / psi_dow[rn.date.weekday()] for rn in w_np],
+            dtype=np.float64,
+        )
+        s_np_tilde = np.array([rn.s_c / g_ref for rn in w_np], dtype=np.float64)
+        num = 0.0
+        den = 0.0
+        for rp in w_p:
+            # Causal symmetric local kernel over W_tau^np centered at rp.date
+            d_loc = np.array(
+                [abs((rp.date - rn.date).days) for rn in w_np], dtype=np.float64
+            )
+            k_loc = np.power(2.0, -d_loc / half_life_f)
+            k_sum = float(np.sum(k_loc))
+            if k_sum <= 0.0:
+                continue
+            g_bar_loc = float(np.sum(k_loc * g_np_tilde) / k_sum)
+            s_bar_loc = float(np.sum(k_loc * s_np_tilde) / k_sum)
+            s_diff_loc = s_np_tilde - s_bar_loc
+            var_s_loc = float(np.sum(k_loc * s_diff_loc * s_diff_loc))
+            if var_s_loc > 1e-12:
+                cov_loc = float(np.sum(k_loc * s_diff_loc * (g_np_tilde - g_bar_loc)))
+                b1_loc = cov_loc / var_s_loc
+            else:
+                b1_loc = 0.0
+            b1_loc_clip = max(0.0, min(b1_loc, m_max))
+            g0_loc_tilde = max(0.0, g_bar_loc - b1_loc_clip * s_bar_loc)
+
+            w_rec = 2.0 ** (-float((decision_date - rp.date).days) / half_life_f)
+            dow_p = psi_dow[rp.date.weekday()]
+            num += w_rec * (rp.g_c / g_ref)
+            den += w_rec * dow_p * (g0_loc_tilde + b1_loc_clip * (rp.s_c / g_ref))
         if num > 0.0 and den > 0.0:
-            psi_promo = num / den
+            psi_promo = max(1.0, float(num / den))
             promo_source = "SPEND_CONTROLLED_WLS"
         else:
             psi_promo = DEFAULT_PROMO_MULTIPLIER

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import calendar
+import json
 import os
 import re
 import tempfile
+import zipfile
 from datetime import date
 from pathlib import Path
 from typing import Optional
@@ -13,9 +15,10 @@ from typing import Optional
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from openpyxl.utils.exceptions import InvalidFileException
 
 from src.adapters import ExcelCsvAdapter
-from src.engine import evaluate
+from src.engine import evaluate, summarize_month_end
 from src.evaluation import run_conditional_rolling_backtest
 from src.schemas import (
     BacktestReport,
@@ -32,6 +35,9 @@ from .schemas import (
     BacktestApiRequest,
     DemoBundleResponse,
     EvaluateApiRequest,
+    MonthEndSummaryApiRequest,
+    MonthEndSummaryResponse,
+    PromoCalendarParseResponse,
     PromoPresetResponse,
     ValidateApiResponse,
 )
@@ -44,6 +50,10 @@ _PRESET_NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 _DEFAULT_CORS_ORIGINS: list[str] = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5174",
+    "http://localhost:5175",
+    "http://127.0.0.1:5175",
 ]
 _EXCEL_EXTENSIONS: frozenset[str] = frozenset({".xlsx", ".xlsm"})
 _CSV_EXTENSIONS: frozenset[str] = frozenset({".csv"})
@@ -114,7 +124,7 @@ def _error_response(status_code: int, error_code: str, detail: str) -> JSONRespo
 
 app = FastAPI(
     title="Fee Ratio Decision Engine API",
-    version="1.6",
+    version="1.7",
     description="Thin stateless API wrapping the SSOT decision engine and leak-free backtest.",
 )
 
@@ -151,7 +161,7 @@ async def _handle_invalid_decision_date(
 @app.get("/health")
 def health() -> dict[str, str]:
     """Liveness endpoint reporting active MATH_SPEC version."""
-    return {"status": "ok", "spec_version": "1.6"}
+    return {"status": "ok", "spec_version": "1.7"}
 
 
 @app.get("/demo", response_model=DemoBundleResponse)
@@ -183,6 +193,15 @@ def get_demo() -> DemoBundleResponse:
         if PROMO_PRESETS_DIR.is_dir()
         else []
     )
+    promo_dates_path = DEMO_DIR / "store_alpha_sea_promo_dates.json"
+    if promo_dates_path.is_file():
+        promo_dates = sorted(
+            date.fromisoformat(s)
+            for s in json.loads(promo_dates_path.read_text(encoding="utf-8"))
+        )
+    else:
+        promo_dates = sorted(r.date for r in table.rows if r.is_promo == 1)
+
     return DemoBundleResponse(
         table=table,
         policy=policy,
@@ -191,6 +210,51 @@ def get_demo() -> DemoBundleResponse:
         snapshot=snapshot,
         backtest=backtest,
         promo_presets=promo_presets,
+        promo_dates=promo_dates,
+    )
+
+
+@app.post("/parse-promo-calendar", response_model=PromoCalendarParseResponse)
+async def parse_promo_calendar_endpoint(
+    file: UploadFile = File(...),
+) -> PromoCalendarParseResponse:
+    """Parse an uploaded .csv, .xlsx, or .xlsm exogenous promo calendar."""
+    filename = file.filename or ""
+    ext = Path(filename).suffix.lower()
+    if ext not in _CSV_EXTENSIONS and ext not in _EXCEL_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported promo calendar extension {ext!r}; expected .csv, .xlsx, or .xlsm.",
+        )
+
+    tmp_path: Optional[Path] = None
+    adapter = ExcelCsvAdapter()
+    try:
+        raw_bytes = await file.read()
+        with tempfile.NamedTemporaryFile(delete=False, suffix=ext) as tmp_file:
+            tmp_file.write(raw_bytes)
+            tmp_path = Path(tmp_file.name)
+
+        try:
+            promo_cal = adapter.load_promo_calendar(tmp_path)
+        except (ValueError, UnicodeDecodeError, zipfile.BadZipFile, InvalidFileException) as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Failed to parse promo calendar: {exc}",
+            ) from exc
+    finally:
+        if tmp_path is not None:
+            try:
+                tmp_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+    active_dates = sorted(d for d, flag in promo_cal.items() if flag == 1)
+    months_covered = sorted({d.strftime("%Y-%m") for d in promo_cal.keys()})
+    return PromoCalendarParseResponse(
+        dates=active_dates,
+        months_covered=months_covered,
+        total_rows_read=len(promo_cal),
     )
 
 
@@ -228,12 +292,13 @@ async def validate_upload(
     cleaned_date_fmt = _clean_optional_form(date_format)
 
     has_promo_file = promo_file is not None and bool(promo_file.filename)
+    promo_ext = ""
     if has_promo_file and promo_file is not None:
         promo_ext = Path(promo_file.filename or "").suffix.lower()
-        if promo_ext not in _CSV_EXTENSIONS:
+        if promo_ext not in _CSV_EXTENSIONS and promo_ext not in _EXCEL_EXTENSIONS:
             raise HTTPException(
                 status_code=400,
-                detail=f"Unsupported promo file extension {promo_ext!r}; expected .csv.",
+                detail=f"Unsupported promo file extension {promo_ext!r}; expected .csv, .xlsx, or .xlsm.",
             )
 
     preset_path: Optional[Path] = None
@@ -242,6 +307,7 @@ async def validate_upload(
 
     temp_paths: list[Path] = []
     adapter = ExcelCsvAdapter()
+    promo_cal: Optional[dict[date, int]] = None
     try:
         data_bytes = await file.read()
         with tempfile.NamedTemporaryFile(delete=False, suffix=ext) as tmp_data:
@@ -252,7 +318,7 @@ async def validate_upload(
         promo_tmp_path: Optional[Path] = None
         if has_promo_file and promo_file is not None:
             promo_bytes = await promo_file.read()
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".csv") as tmp_promo:
+            with tempfile.NamedTemporaryFile(delete=False, suffix=promo_ext) as tmp_promo:
                 tmp_promo.write(promo_bytes)
                 promo_tmp_path = Path(tmp_promo.name)
                 temp_paths.append(promo_tmp_path)
@@ -288,7 +354,7 @@ async def validate_upload(
             InvalidDecisionDateError,
         ):
             raise
-        except ValueError as exc:
+        except (ValueError, UnicodeDecodeError, zipfile.BadZipFile, InvalidFileException) as exc:
             return _error_response(422, "UPLOAD_VALIDATION_FAILED", str(exc))
     finally:
         for path in temp_paths:
@@ -298,6 +364,10 @@ async def validate_upload(
                 pass
 
     dates = [r.date for r in table.rows]
+    promo_date_set = {r.date for r in table.rows if r.is_promo == 1}
+    if promo_cal is not None:
+        promo_date_set.update(d for d, flag in promo_cal.items() if flag == 1)
+    promo_dates = sorted(promo_date_set)
     return ValidateApiResponse(
         table=table,
         audit=audit,
@@ -305,6 +375,7 @@ async def validate_upload(
         date_max=max(dates) if dates else None,
         available_decision_dates=_available_decision_dates(table),
         promo_days_count=sum(1 for r in table.rows if r.is_promo == 1),
+        promo_dates=promo_dates,
     )
 
 
@@ -312,6 +383,38 @@ async def validate_upload(
 def evaluate_endpoint(payload: EvaluateApiRequest) -> DecisionSnapshot:
     """Delegate directly to the SSOT decision engine without recomputing any metric."""
     return evaluate(payload.table, payload.request)
+
+
+@app.post("/month-end-summary", response_model=MonthEndSummaryResponse)
+def month_end_summary_endpoint(
+    payload: MonthEndSummaryApiRequest,
+) -> MonthEndSummaryResponse:
+    """Read-only deterministic settlement summary for the last calendar day of a month (H = 0)."""
+    res = summarize_month_end(payload.table, payload.decision_date, payload.policy)
+    return MonthEndSummaryResponse(
+        store_alias=res.store_alias,
+        decision_date=res.decision_date,
+        month_total_days=res.month_total_days,
+        display_currency=res.display_currency,
+        local_currency=res.local_currency,
+        obs_spend=res.obs_spend,
+        obs_gmv=res.obs_gmv,
+        obs_fee_ratio=res.obs_fee_ratio,
+        target_fee_ratio=res.target_fee_ratio,
+        achieved=res.achieved,
+        fee_ratio_gap_pp=res.fee_ratio_gap_pp,
+        daily_spend_avg=res.daily_spend_avg,
+        monthly_budget_quota=res.monthly_budget_quota,
+        target_gmv_ref=res.target_gmv_ref,
+        target_gmv_progress=res.target_gmv_progress,
+        paired_coverage_days=res.paired_coverage_days,
+        obs_total_days=res.obs_total_days,
+        obs_plat_roi=res.obs_plat_roi,
+        obs_kappa=res.obs_kappa,
+        recent_subsidy_factor_s=res.recent_subsidy_factor_s,
+        recent_attr_share_a=res.recent_attr_share_a,
+        fx_calibration=res.fx_calibration,
+    )
 
 
 @app.post("/backtest", response_model=BacktestReport)

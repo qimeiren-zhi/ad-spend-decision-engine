@@ -1,7 +1,7 @@
-# ARCHITECTURE.md — 跨境电商费比决策平台单一事实源工程架构设计（v2.4）
+# ARCHITECTURE.md — 跨境电商费比决策平台单一事实源工程架构设计（v2.5）
 
-> **文档状态**：v2.4 冻结版（全面对齐 `BUSINESS_BRIEF.md` v0.4、`PROBLEM_CHARTER_v0.1.md`、`DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.6 与 `DEV_TEST_PROTOCOL.md` v1.0）
-> **更新日期**：2026-12-27  
+> **文档状态**：v2.5 冻结版（全面对齐 `BUSINESS_BRIEF.md` v0.4、`PROBLEM_CHARTER_v0.1.md`、`DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.6 与 `DEV_TEST_PROTOCOL.md` v1.0）
+> **更新日期**：2026-12-29  
 > **架构核心原则**：单一事实源（SSOT）防数值打架 · 计算与展示彻底解耦 · 因果计算不泄漏 · 币种/平台/渠道可插拔 · 双语交互与脱敏内建
 
 ---
@@ -46,7 +46,8 @@ fee-ratio-decision-engine/
 │   ├── data_contract.md                 # v1.4 冻结版
 │   ├── eda_identifiability_audit.md     # v1.1 定稿
 │   ├── math_spec_v1_6.md                # v1.6 冻结版
-│   ├── architecture.md                  # v2.4 冻结版（本文档）
+│   ├── architecture.md                  # v2.5 冻结版（本文档）
+│   ├── FRONTEND_SPEC.md                 # v1.0 冻结版：单视图五卡 Bento 前端规范
 │   ├── DEV_TEST_PROTOCOL.md             # v1.0 冻结版（开发与测试协同治理规则）
 │   └── validation/
 │       ├── STRESS_TEST_AUDIT_RESPONSE.md # v1.0 脱敏公开评审响应与 v1.6 草案
@@ -76,37 +77,46 @@ fee-ratio-decision-engine/
 │   │   ├── router.py                    # W_τ/W_τ^np 划分、G_ref 归一化尺度与 MECE 路由
 │   │   ├── estimator.py                 # 本币 L2 星期回归、非大促 WLS、b̂1<=0 降级、加权 ψ̂_promo 与加权中心化 MBB
 │   │   ├── accounting.py                # Layer 1：P_τ 聚合、三态预算边界、零分母规则、主不等式分域与扩投段 ROI_guard 护栏
+│   │   ├── month_end.py                 # Layer-1 确定性月末结账汇总，H=0，不含随机求解
 │   │   └── solver.py                    # Q1–Q4 级联求解（含 L0 交集判定、m=0 门禁与 Q4 双门禁）→ DecisionSnapshot
 │   ├── evaluation/                      # 学术诚实回测与消融实验流水线
 │   │   ├── baselines.py                 # 同条件输入 {S_t^actual} 的 Baseline 0 与 Baseline 1
 │   │   └── rolling_backtest.py          # 严格 t<=τ 条件滚动回测（含 L0 原点单独标注与同集汇总）
 │   └── api/
 │       ├── schemas.py                   # API 边界 Pydantic v2 请求/响应契约
-│       └── main.py                      # FastAPI 薄接口层（/health, /validate, /evaluate, /backtest, /demo, /promo-presets）
+│       └── main.py                      # FastAPI 薄接口层（/health, /validate, /evaluate, /month-end-summary, /backtest, /demo, /promo-presets）
 ├── web/                                 # 双语交互式决策前端（React 18 + TypeScript + Urbanist / Lieflat SVG）
 │   ├── public/demo/                     # 静态脱敏演示与离线快照资源（零冷启动回退模式）
 │   ├── src/theme/                       # customTokens.ts（锁定自定义高对比配色与动效常量）
 │   ├── src/types/                       # 与 DecisionSnapshot / BacktestReport / API 严格对齐的 TS 类型
-│   ├── src/services/                    # api.ts（后端 API 调用封装与离线快照回退加载器）
+│   ├── src/services/
+│   │   ├── api.ts                       # 后端 API 调用封装与离线快照回退加载器
+│   │   └── storeStorage.ts              # localStorage 多店铺原始表持久化
 │   ├── src/locales/                     # en.json（默认英文） / zh.json（中文）
 │   ├── src/components/
-│   │   ├── charts/                      # useChartReveal, F9RungWaterfallChart, F3HairlineAreaChart, L3BarcodeLollipopChart, F2HairlineLineChart, StatusQuoRangeChart
-│   │   ├── PolicyBar.tsx                # 粘性玻璃顶栏（无灵动岛）+ Flow | Bento 视图切换
+│   │   ├── charts/
+│   │   │   ├── HeroStatementChart.tsx       # Hero 主卡状态曲线图
+│   │   │   ├── F9BridgeWaterfallChart.tsx   # 双口径桥接瀑布图
+│   │   │   ├── F3HairlineAreaChart.tsx      # 现状延续与包络面积图
+│   │   │   ├── L3BarcodeLollipopChart.tsx   # 分布/概率条码棒棒糖图
+│   │   │   ├── F2HairlineLineChart.tsx      # 回测误差折线图
+│   │   │   └── useChartReveal.ts            # 图表进场动效 Hook
+│   │   ├── BentoDashboard.tsx           # 单视图五卡 Bento 主看板容器
+│   │   ├── HeroCard.tsx                 # Hero 主卡（核心达标判定与现状汇总）
+│   │   ├── InsightCard.tsx              # 关键洞察与弹性/概率提示卡
+│   │   ├── ActionTableCard.tsx          # 停投/缩投/扩投动作对比表卡
+│   │   ├── DualCaliberBridgeCard.tsx    # 双口径折算桥接卡（平台 ROI ↔ 公司费比）
+│   │   ├── Q4PivotCard.tsx              # Q4 转向冲 GMV 蓄水与日度分配卡
+│   │   ├── PolicyBar.tsx                # 粘性玻璃顶栏（店铺/日期/策略配置）
 │   │   ├── UploadModal.tsx              # Excel/CSV 上传校验与大促预设弹窗
-│   │   ├── Q1Status.tsx                 # Q1 当前节奏与双口径折算
-│   │   ├── Q2Verdict.tsx                # Q2 达标可行性判定与三档放量弹性概率
-│   │   ├── L0SliderPanel.tsx            # L0 手动基线与放量弹性调节面板
-│   │   ├── Q3ActionCards.tsx            # Q3 停投/缩投/扩投动作对比（req_plat_roi 仅在扩投显示）
-│   │   ├── Q4Pivot.tsx                  # Q4 转向冲 GMV 蓄水与日度分配计划
 │   │   ├── EvidenceDrawer.tsx           # 折叠抽屉：方法论、F2 回测误差对比与审计追踪
-│   │   ├── FlowDashboard.tsx            # 01→02→03→04 引导流布局（默认）
-│   │   └── BentoDashboard.tsx           # Ledgerix 风格双行非对称 Bento 看板布局
+│   │   └── L0SliderPanel.tsx            # L0 手动基线与放量弹性调节面板
 │   └── src/hooks/useDecisionSnapshot.ts # 唯一状态订阅 Hook（防抖调用 /evaluate）
 └── tests/
     ├── test_invariants.py               # 黑盒门禁：缩放不变性、多币种等价、大促质心锚定、MBB 中心化与单调性、零分母一致性
     ├── test_fx_and_contract.py          # 黑盒门禁：Tier 3 隔离、因果冷启动、8-11月 L2 无 NaN、配置币种折算、b̂1<=0 降级与 L0 交集
     ├── test_backtest_no_leakage.py      # 黑盒门禁：t<=τ 零泄漏、同条件 {S_t^actual} 与同非 L0 评估集断言
-    └── unit/                            # 白盒单测层：边界 Schema 校验、适配器、API 契约（test_api.py）与内核原语单测
+    └── unit/                            # 白盒单测层：边界 Schema 校验、适配器、API 契约（test_api.py）、月末汇总（test_month_end.py）与内核原语单测
 ```
 
 ---
@@ -318,6 +328,16 @@ fee-ratio-decision-engine/
    - **`TikTokApiAdapter`（预留）**：对接 `Shop Analytics OpenAPI` 与 `TikTok Ads Report API`；API 统一币种模式下 `fx_calibrator` 自动切换为 $e_t \equiv 1.0$。
 2. **多渠道支出扩展位**：`preprocess.py` 始终按 $S_t = S_{\text{ad},t} + S_{\text{other\_ad},t}$ 汇总，预留 `AATM` 或其他渠道列，无需改动 Q1–Q4 公式。
 3. **可插拔大促日历与国家预设**：`data/promo_presets/` 提供多国大促模板，支持用户上传自定义 CSV 覆盖；未提供时自动降级为全平销日（`is_promo = 0`）。
+4. **可选财务结算汇率覆盖与 API 双币种兼容设计（需求储备 / Roadmap）**：
+   - **需求背景与 `fallback_fx_rate` 的区分**：现有 `fallback_fx_rate`（`e_user`）仅在当月高信度双侧行 `< 3` 天且无上月有效汇率时兜底触发；当公司财务月末结算严格按财务部固定月结汇率（而非平台订单统计汇率）核算时，需独立的强制覆盖入口，且**必须由后端内核执行**（严禁前端二次换算，恪守 SSOT 红线）。
+   - **拟扩展接口（100% 向后兼容，默认关闭）**：
+     - `StorePolicyConfig.settlement_fx_override: Optional[PosFiniteFloat] = None`（默认 `None` 保持自动平台校准）；
+     - `FxMethod` 扩展 `"USER_SETTLEMENT_OVERRIDE"`；
+     - `src/engine/fx_calibrator.py` 异币种路径优先检查 `settlement_fx_override`；
+     - 前端策略条提供可选覆盖输入项（同币种模式下自动隐藏）；保留费比展示精度由 1 位小数对齐至 2 位小数（如财务对账视图）的可选项。
+   - **未来 `TikTokApiAdapter` 双币种模式兼容性（零数据缺失）**：
+     - **模式 A（统一计价币种，如 `currency=USD`）**：输出 `local_currency == ad_currency`，内核自动命中 `SAME_CURRENCY`（$e_t \equiv 1.0$），跳过汇率计算且不缺失任何业务字段，前端隐藏财务汇率覆盖框；
+     - **模式 B（本币经营侧 + 财务月结汇率，如 `currency=LOCAL`）**：保留原始本币 `gmv_local`，运营填了 `settlement_fx_override` 则走财务汇率、留空则走平台双侧中位数校准，避免 GMV 在平台侧提前换算后无法还原财务口径。
 
 ---
 
@@ -356,7 +376,7 @@ fee-ratio-decision-engine/
 ## 7. 洁净室文档闭环、变更记录与实施路线
 
 当前全部上游规格已完整冻结对齐：
-`BUSINESS_BRIEF.md`（v0.4）→ `PROBLEM_CHARTER_v0.1.md`（v0.1）→ `DATA_CONTRACT.md`（v1.4 冻结）→ `EDA_IDENTIFIABILITY_AUDIT.md`（v1.1）→ `MATH_SPEC.md`（v1.6 冻结）→ `ARCHITECTURE.md`（v2.4 冻结）→ `DEV_TEST_PROTOCOL.md`（v1.0 冻结）。
+`BUSINESS_BRIEF.md`（v0.4）→ `PROBLEM_CHARTER_v0.1.md`（v0.1）→ `DATA_CONTRACT.md`（v1.4 冻结）→ `EDA_IDENTIFIABILITY_AUDIT.md`（v1.1）→ `MATH_SPEC.md`（v1.6 冻结）→ `ARCHITECTURE.md`（v2.5 冻结）→ `DEV_TEST_PROTOCOL.md`（v1.0 冻结）。
 
 | 版本 | 日期 | 变更说明 | 对齐规格版本 |
 |---|---|---|---|
@@ -366,6 +386,7 @@ fee-ratio-decision-engine/
 | v2.2 | 2026-12-27 | 补齐仓库目录树：新增脱敏公开评审目录 `docs/validation/STRESS_TEST_AUDIT_RESPONSE.md`、`scripts/generate_demo_artifacts.py`，并显式标注 gitignore 的本地隐私隔离目录（`源数据/`、`docs/validation/internal/`、`scripts/internal/`、`reports/`）；`MATH_SPEC` 仍保持 `v1.5` | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.5、`DEV_TEST_PROTOCOL.md` v1.0 |
 | **v2.3** | 2026-12-27 | 同步升级至 `MATH_SPEC.md` v1.6（两分量加权中心化 MBB + Safeguard ①/②）；在 `AuditTrace` 中追加 4 个可选向后兼容字段（`mbb_n_eff`、`mbb_n_eff_np`、`mbb_dof_scale`、`mbb_hist_level_length`），默认 `spec_version = "1.6"` | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.6、`DEV_TEST_PROTOCOL.md` v1.0 |
 | **v2.4** | 2026-12-27 | Milestone C 接口与前端结构定稿：扩展仓库目录树新增 `src/api/schemas.py`、`web/public/demo/`、`web/src/types/`、`web/src/services/` 与 `tests/unit/test_api.py`；适配器补齐上传预清洗（F14–F16）与 `load_csv`，FastAPI 薄层补齐 `/health` 与 `/promo-presets/{preset_name}` | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.6、`DEV_TEST_PROTOCOL.md` v1.0 |
+| **v2.5** | 2026-12-29 | 同步仓库目录树至单视图五卡 Bento 前端与月末确定性汇总（新增 `docs/FRONTEND_SPEC.md`、`src/engine/month_end.py`、`/month-end-summary`、`storeStorage.ts`、`tests/unit/test_month_end.py` 及新版 Bento/图表组件）；§4 新增可选财务结算汇率覆盖（`settlement_fx_override`）与未来 `TikTokApiAdapter` 双币种模式兼容 Roadmap | `DATA_CONTRACT.md` v1.4、`MATH_SPEC.md` v1.6、`DEV_TEST_PROTOCOL.md` v1.0 |
 
 **工程实施路线**：
 1. **Milestone A（契约 + 纯数学内核 + 单元测试）**：实现 `src/schemas/`、`src/adapters/excel_csv_adapter.py` 与 `src/engine/` 全部 6 模块，跑通 `tests/test_invariants.py` 与 `tests/test_fx_and_contract.py`。

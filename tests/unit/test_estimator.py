@@ -245,7 +245,7 @@ def test_safeguard1_sparse_window_end_to_end():
     snap = evaluate(table, EvaluateRequest(decision_date=tau, policy=policy))
 
     assert snap.meta.capability_tier == "L1"
-    assert snap.audit_trace.spec_version == "1.6"
+    assert snap.audit_trace.spec_version == "1.7"
     assert snap.audit_trace.mbb_n_eff is not None
     assert snap.audit_trace.mbb_n_eff <= 4.0  # <= 2 * p (p=2)
     assert snap.audit_trace.mbb_dof_scale is not None

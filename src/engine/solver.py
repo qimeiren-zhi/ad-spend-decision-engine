@@ -1,4 +1,4 @@
-"""Step 6: SSOT decision solver assembling the atomic DecisionSnapshot (MATH_SPEC.md v1.6 §5)."""
+"""Step 6: SSOT decision solver assembling the atomic DecisionSnapshot (MATH_SPEC.md v1.7 §5)."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import numpy as np
 from src.schemas.data_contract import EvaluateRequest, RawCanonicalTable, ScenarioKey
 from src.schemas.snapshot import (
     ActionCard,
+    ActionScenarioForecast,
     AuditTrace,
     CapabilityTier,
     DailyAllocation,
@@ -18,6 +19,7 @@ from src.schemas.snapshot import (
     FeeRatioValue,
     FrictionFlag,
     FxCalibrationMeta,
+    GuardrailInfo,
     L0Reason,
     L0SliderReference,
     MasterRegime,
@@ -29,6 +31,7 @@ from src.schemas.snapshot import (
     Q4BlockedReason,
     Q4Pivot,
     Q4TriggerMode,
+    ScaleHurdle,
     ScenarioProjection,
     SnapshotMeta,
     StatusQuoProjection,
@@ -104,7 +107,14 @@ def fit_conditional_model(
     tau = request.decision_date
 
     # Step 1: Causal preprocess & strict future cutoff
-    prep = preprocess(table, tau, policy)
+    prep = preprocess(
+        table,
+        tau,
+        policy,
+        promo_dates_override=(
+            overrides.promo_dates_override if overrides is not None else None
+        ),
+    )
 
     # Step 2: Strict t <= tau FX calibration & policy currency conversion
     fx = calibrate_fx(prep, policy)
@@ -239,11 +249,148 @@ def _fee_ratio_sort_key(val: Optional[FeeRatioValue]) -> tuple[int, float]:
     return (1, float(val))
 
 
-def _pick_midpoint(intervals: list[RealInterval]) -> tuple[float, float, float]:
-    """Return (lo, hi, midpoint) from the widest interval in a non-empty list."""
+def _pick_gmv_max_l0(
+    intervals: list[RealInterval],
+    use_midpoint: bool = False,
+) -> tuple[float, float, float]:
+    """Return (lo, hi, rec) from the widest interval in L0 mode (strictly scale-invariant)."""
     iv = max(intervals, key=lambda x: x.hi - x.lo)
-    rec = 0.5 * (iv.lo + iv.hi)
-    return float(iv.lo), float(iv.hi), float(rec)
+    lo = float(iv.lo)
+    hi = float(iv.hi)
+    if hi <= lo:
+        return lo, hi, lo
+    if use_midpoint:
+        return lo, hi, float(0.5 * (lo + hi))
+    if iv.hi_closed:
+        return lo, hi, hi
+    rec = hi * (1.0 - 1e-9)
+    if rec <= lo:
+        rec = 0.5 * (lo + hi)
+    return lo, hi, float(rec)
+
+
+def _pick_gmv_max_l12(
+    intervals: list[RealInterval],
+    omega_k: tuple[float, float],
+    obs_gmv: float,
+    obs_spend: float,
+    target_fee_ratio: float,
+    horizon_h: int,
+    m_b: np.ndarray,
+    theta: float,
+    use_midpoint: bool = False,
+) -> tuple[float, float, float]:
+    """Return (lo, hi, rec) using Max85 GMV-maximizing rule (strictly scale-invariant).
+
+    When ``use_midpoint=True`` (THROTTLE with ``status_quo_feasible=True``), returns midpoint.
+    Otherwise targets ``p_hit >= max(theta, 0.85)`` at the highest feasible spend in the
+    widest interval, with 40-step bisection and scale-invariant 1-ULP backoff.
+    """
+    iv = max(intervals, key=lambda x: x.hi - x.lo)
+    lo = float(iv.lo)
+    hi = float(iv.hi)
+    if hi <= lo:
+        return lo, hi, lo
+    if use_midpoint:
+        return lo, hi, float(0.5 * (lo + hi))
+
+    hi_safe = hi * (1.0 - 1e-9)
+    if hi_safe <= lo:
+        hi_safe = 0.5 * (lo + hi)
+
+    if iv.lo_closed:
+        lo_eval = lo
+    else:
+        lo_eval = lo + 1e-9 * (hi - lo)
+        if lo_eval <= lo or lo_eval >= hi_safe:
+            lo_eval = 0.5 * (lo + hi_safe)
+
+    def _p_hit(s_val: float) -> float:
+        return evaluate_mbb_uniform(
+            s_val, omega_k[0], omega_k[1], obs_gmv, obs_spend, target_fee_ratio, horizon_h, m_b
+        ).p_hit
+
+    target_p = max(theta, 0.85)
+    p_hi = _p_hit(hi_safe)
+    if p_hi >= target_p - 1e-12:
+        return lo, hi, float(hi_safe)
+
+    p_lo = _p_hit(lo_eval)
+    if p_lo >= target_p - 1e-12:
+        a = lo_eval
+        b = hi_safe
+        for _ in range(40):
+            mid = 0.5 * (a + b)
+            if _p_hit(mid) >= target_p - 1e-12:
+                a = mid
+            else:
+                b = mid
+        return lo, hi, float(a)
+
+    # Entire interval endpoints have p_hit < target_p; pick hi_safe and guard against 1-ULP drop
+    if p_hi >= theta - 1e-12:
+        return lo, hi, float(hi_safe)
+
+    span = hi - lo
+    for alpha in (1e-8, 1e-7, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2):
+        cand = max(lo_eval, hi - alpha * span)
+        if _p_hit(cand) >= theta - 1e-12:
+            return lo, hi, float(cand)
+
+    if p_lo >= theta - 1e-12:
+        a = lo_eval
+        b = hi_safe
+        for _ in range(40):
+            mid = 0.5 * (a + b)
+            if _p_hit(mid) >= theta - 1e-12:
+                a = mid
+            else:
+                b = mid
+        return lo, hi, float(a)
+
+    return lo, hi, float(hi_safe if p_hi >= p_lo else lo_eval)
+
+
+def _compute_scale_hurdles(
+    obs_spend: float,
+    obs_gmv: float,
+    s_rem_sq: float,
+    horizon_h: int,
+    target_rho: float,
+    guardrail_info: GuardrailInfo,
+    fallback_roi_cap: float,
+) -> Optional[list[ScaleHurdle]]:
+    """Compute required platform ROI hurdles at 1.2x and 1.5x of status-quo pace."""
+    if (
+        s_rem_sq <= 0.0
+        or horizon_h <= 0
+        or guardrail_info.high_spend_kappa is None
+        or guardrail_info.high_spend_kappa <= 0.0
+    ):
+        return None
+    hk = guardrail_info.high_spend_kappa
+    roi_cap_eff = (
+        guardrail_info.roi_guard_cap
+        if guardrail_info.roi_guard_cap is not None
+        else float(fallback_roi_cap)
+    )
+    hurdles: list[ScaleHurdle] = []
+    for mult in (1.2, 1.5):
+        rem_spend = float(mult * s_rem_sq)
+        daily_spend_avg = float(rem_spend / float(horizon_h))
+        g_req = max(0.0, (obs_spend + rem_spend) / target_rho - obs_gmv)
+        req_plat_roi = float(g_req / (rem_spend * hk))
+        exceeds_roi_cap = bool(req_plat_roi > roi_cap_eff)
+        hurdles.append(
+            ScaleHurdle(
+                pace_multiplier=mult,
+                rem_spend=rem_spend,
+                daily_spend_avg=daily_spend_avg,
+                req_plat_roi=req_plat_roi,
+                exceeds_roi_cap=exceeds_roi_cap,
+            )
+        )
+    return hurdles
 
 
 def _deterministic_fee_ratio(
@@ -273,16 +420,37 @@ def _build_action_card_l12(
     obs_spend: float,
     target_fee_ratio: float,
     m_b: np.ndarray,
+    omega_all: dict[ScenarioKey, tuple[float, float]],
+    active_scenario: ScenarioKey,
+    scale_hurdles: Optional[list[ScaleHurdle]] = None,
 ) -> ActionCard:
     if not feasible or rec is None:
         return ActionCard(
             action_type=action_type,  # type: ignore[arg-type]
             feasible=False,
+            projections_by_scenario=None,
+            scale_hurdles=scale_hurdles,
             friction_flags=flags,
         )
     out = evaluate_mbb_uniform(
         rec, omega_k[0], omega_k[1], obs_gmv, obs_spend, target_fee_ratio, horizon_h, m_b
     )
+    projections_by_scenario: dict[ScenarioKey, ActionScenarioForecast] = {}
+    for k in SCENARIO_KEYS:
+        if k == active_scenario:
+            out_k = out
+        else:
+            ok = omega_all[k]
+            out_k = evaluate_mbb_uniform(
+                rec, ok[0], ok[1], obs_gmv, obs_spend, target_fee_ratio, horizon_h, m_b
+            )
+        projections_by_scenario[k] = ActionScenarioForecast(
+            fee_ratio_p10=out_k.fee_ratio_p10,
+            fee_ratio_p50=out_k.fee_ratio_p50,
+            fee_ratio_p90=out_k.fee_ratio_p90,
+            deterministic_fee_ratio=None,
+            p_hit=out_k.p_hit,
+        )
     return ActionCard(
         action_type=action_type,  # type: ignore[arg-type]
         feasible=True,
@@ -296,6 +464,7 @@ def _build_action_card_l12(
         fee_ratio_p90=out.fee_ratio_p90,
         deterministic_fee_ratio=None,
         p_hit=out.p_hit,
+        projections_by_scenario=projections_by_scenario,
         friction_flags=flags,
     )
 
@@ -314,16 +483,37 @@ def _build_action_card_l0(
     obs_spend: float,
     sum_psi_rem: float,
     psi_bar_rem: float,
+    omega_all: dict[ScenarioKey, tuple[float, float]],
+    active_scenario: ScenarioKey,
+    scale_hurdles: Optional[list[ScaleHurdle]] = None,
 ) -> ActionCard:
     if not feasible or rec is None:
         return ActionCard(
             action_type=action_type,  # type: ignore[arg-type]
             feasible=False,
+            projections_by_scenario=None,
+            scale_hurdles=scale_hurdles,
             friction_flags=flags,
         )
     det_fr = _deterministic_fee_ratio(
         rec, omega_k[0], omega_k[1], obs_spend, obs_gmv, sum_psi_rem, psi_bar_rem
     )
+    projections_by_scenario: dict[ScenarioKey, ActionScenarioForecast] = {}
+    for k in SCENARIO_KEYS:
+        if k == active_scenario:
+            det_k = det_fr
+        else:
+            ok = omega_all[k]
+            det_k = _deterministic_fee_ratio(
+                rec, ok[0], ok[1], obs_spend, obs_gmv, sum_psi_rem, psi_bar_rem
+            )
+        projections_by_scenario[k] = ActionScenarioForecast(
+            fee_ratio_p10=None,
+            fee_ratio_p50=None,
+            fee_ratio_p90=None,
+            deterministic_fee_ratio=det_k,
+            p_hit=None,
+        )
     return ActionCard(
         action_type=action_type,  # type: ignore[arg-type]
         feasible=True,
@@ -337,6 +527,7 @@ def _build_action_card_l0(
         fee_ratio_p90=None,
         deterministic_fee_ratio=det_fr,
         p_hit=None,
+        projections_by_scenario=projections_by_scenario,
         friction_flags=flags,
     )
 
@@ -515,6 +706,7 @@ def evaluate(table: RawCanonicalTable, request: EvaluateRequest) -> DecisionSnap
             p_hit_all_by_scenario=None,
             best_p_hit_all=None,
             l0_common_feasible=l0_common_feasible,
+            l0_feasible_by_scenario={k: bool(i_all[k]) for k in SCENARIO_KEYS},
             master_regime_by_scenario=master_regime_by_scenario,
             stop_headroom_delta0_mid=delta0_mid,
             guardrail=guardrail.info,
@@ -575,6 +767,7 @@ def evaluate(table: RawCanonicalTable, request: EvaluateRequest) -> DecisionSnap
             p_hit_all_by_scenario=p_hit_all_by_scenario,
             best_p_hit_all=best_p_hit_all,
             l0_common_feasible=None,
+            l0_feasible_by_scenario=None,
             master_regime_by_scenario=master_regime_by_scenario,
             stop_headroom_delta0_mid=delta0_mid,
             guardrail=guardrail.info,
@@ -582,12 +775,27 @@ def evaluate(table: RawCanonicalTable, request: EvaluateRequest) -> DecisionSnap
         )
 
     # Q3 Action Cards (STOP, THROTTLE, SCALE)
+    scale_hurdles_all = _compute_scale_hurdles(
+        obs_spend,
+        obs_gmv,
+        s_rem_sq,
+        horizon_h,
+        target_rho,
+        guardrail.info,
+        float(policy.platform_roi_cap),
+    )
+
     if verdict == "INFEASIBLE" or active_scenario is None:
         status_quo_feasible = False
         actions = [
             ActionCard(action_type="STOP", feasible=False, friction_flags=[]),
             ActionCard(action_type="THROTTLE", feasible=False, friction_flags=[]),
-            ActionCard(action_type="SCALE", feasible=False, friction_flags=[]),
+            ActionCard(
+                action_type="SCALE",
+                feasible=False,
+                scale_hurdles=scale_hurdles_all,
+                friction_flags=[],
+            ),
         ]
     else:
         omega_act = omega[active_scenario]
@@ -600,17 +808,23 @@ def evaluate(table: RawCanonicalTable, request: EvaluateRequest) -> DecisionSnap
             rec_val: Optional[float],
             req_roi: Optional[float],
             fl: list[FrictionFlag],
+            sh: Optional[list[ScaleHurdle]] = None,
         ) -> ActionCard:
             if is_l0:
                 return _build_action_card_l0(
                     a_type, feas, r_lo, r_hi, rec_val, horizon_h, req_roi, fl,
                     omega_act, obs_gmv, obs_spend, sum_psi_rem, psi_bar_rem,
+                    omega, active_scenario, scale_hurdles=sh,
                 )
             assert est_res is not None and est_res.m_b is not None
             return _build_action_card_l12(
                 a_type, feas, r_lo, r_hi, rec_val, horizon_h, req_roi, fl,
                 omega_act, obs_gmv, obs_spend, target_rho, est_res.m_b,
+                omega, active_scenario, scale_hurdles=sh,
             )
+
+        # STATUS QUO feasibility (computed before THROTTLE for v1.7 Max85 vs midpoint rule)
+        status_quo_feasible = (s_rem_sq > 0.0) and intervals_contain(i_eff, s_rem_sq)
 
         # STOP: 0 in I_eff
         stop_feas = intervals_contain(i_eff, 0.0)
@@ -629,24 +843,45 @@ def evaluate(table: RawCanonicalTable, request: EvaluateRequest) -> DecisionSnap
             else []
         )
         if throttle_ivs:
-            th_lo, th_hi, th_rec = _pick_midpoint(throttle_ivs)
+            if is_l0:
+                th_lo, th_hi, th_rec = _pick_gmv_max_l0(
+                    throttle_ivs, use_midpoint=status_quo_feasible
+                )
+            else:
+                assert est_res is not None and est_res.m_b is not None
+                assert theta is not None
+                th_lo, th_hi, th_rec = _pick_gmv_max_l12(
+                    throttle_ivs,
+                    omega_act,
+                    obs_gmv,
+                    obs_spend,
+                    target_rho,
+                    horizon_h,
+                    est_res.m_b,
+                    theta,
+                    use_midpoint=status_quo_feasible,
+                )
             throttle_card = _make_card(
                 "THROTTLE", True, th_lo, th_hi, th_rec, None, ["LOW_SPEND_NO_ROI_GUARDRAIL"]
             )
         else:
             throttle_card = _make_card("THROTTLE", False, None, None, None, None, [])
 
-        # STATUS QUO feasibility
-        status_quo_feasible = (s_rem_sq > 0.0) and intervals_contain(i_eff, s_rem_sq)
-
         # SCALE: gated by m=0 and budget confirmation
+        attach_infeas_hurdles = (
+            not budget_state.scale_locked_by_unconfirmed_budget or not status_quo_feasible
+        )
+        infeas_scale_hurdles = scale_hurdles_all if attach_infeas_hurdles else None
+
         if active_m_zero:
             scale_card = _make_card(
-                "SCALE", False, None, None, None, None, ["SCALE_BLOCKED_ZERO_SLOPE"]
+                "SCALE", False, None, None, None, None, ["SCALE_BLOCKED_ZERO_SLOPE"],
+                sh=infeas_scale_hurdles,
             )
         elif budget_state.scale_locked_by_unconfirmed_budget:
             scale_card = _make_card(
-                "SCALE", False, None, None, None, None, ["SCALE_LOCKED_UNCONFIRMED_BUDGET"]
+                "SCALE", False, None, None, None, None, ["SCALE_LOCKED_UNCONFIRMED_BUDGET"],
+                sh=infeas_scale_hurdles,
             )
         else:
             scale_ivs = (
@@ -656,10 +891,26 @@ def evaluate(table: RawCanonicalTable, request: EvaluateRequest) -> DecisionSnap
             )
             if not scale_ivs:
                 scale_card = _make_card(
-                    "SCALE", False, None, None, None, None, ["EXCEEDS_SEARCH_CAP"]
+                    "SCALE", False, None, None, None, None, ["EXCEEDS_SEARCH_CAP"],
+                    sh=infeas_scale_hurdles,
                 )
             else:
-                sc_lo, sc_hi, sc_rec = _pick_midpoint(scale_ivs)
+                if is_l0:
+                    sc_lo, sc_hi, sc_rec = _pick_gmv_max_l0(scale_ivs, use_midpoint=False)
+                else:
+                    assert est_res is not None and est_res.m_b is not None
+                    assert theta is not None
+                    sc_lo, sc_hi, sc_rec = _pick_gmv_max_l12(
+                        scale_ivs,
+                        omega_act,
+                        obs_gmv,
+                        obs_spend,
+                        target_rho,
+                        horizon_h,
+                        est_res.m_b,
+                        theta,
+                        use_midpoint=False,
+                    )
                 g_req = max(0.0, (obs_spend + sc_rec) / target_rho - obs_gmv)
                 hk = guardrail.info.high_spend_kappa
                 req_plat_roi = (
@@ -771,7 +1022,7 @@ def evaluate(table: RawCanonicalTable, request: EvaluateRequest) -> DecisionSnap
     )
 
     audit_trace = AuditTrace(
-        spec_version="1.6",
+        spec_version="1.7",
         bootstrap_seed=BOOTSTRAP_SEED,
         bootstrap_B=BOOTSTRAP_B,
         block_length_L=(est_res.block_length_L if (not is_l0 and est_res is not None) else None),

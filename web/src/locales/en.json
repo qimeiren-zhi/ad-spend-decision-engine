@@ -1,7 +1,7 @@
 {
   "app": {
-    "title": "Ledgerix",
-    "subtitle": "Monthly Ad Spend & Fee-Ratio Decision Engine",
+    "title": "Fee-Ratio Decision Engine",
+    "breadcrumb": "Workspaces / Fee Ratio",
     "anonymizedDemo": "Anonymized Demo",
     "dataSource": {
       "demo": "Demo",
@@ -9,76 +9,81 @@
     },
     "connection": {
       "live": "Live API",
-      "offline": "Offline Demo"
-    },
-    "layout": {
-      "label": "Layout",
-      "flow": "Flow",
-      "bento": "Bento"
+      "offline": "Offline"
     },
     "offlineSnappedNotice": "Offline mode: showing nearest precomputed snapshot ({{key}}).",
-    "offlineOverrideNote": "Live parameter changes need an API connection. Showing precomputed snapshot.",
+    "offlineOverrideNote": "Live parameter changes require an API connection. Showing precomputed snapshot.",
     "loading": "Updating forecast…",
     "noSnapshot": "No decision snapshot available yet.",
     "retry": "Retry",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "exportedToast": "Exported snapshot {{filename}}",
+    "storeSwitchedToast": "Switched to {{name}}",
+    "storeDeletedToast": "Removed local store {{name}}",
+    "footerNote": "Anonymized demo · Data through {{date}}",
+    "footerBoundaryLink": "Validation scope & caveats",
+    "replayAllTitle": "Replay chart animations"
   },
   "policyBar": {
-    "decisionDate": "Decision Date",
-    "targetFeeRatio": "Target Fee Ratio",
-    "monthlyBudgetQuota": "Monthly Budget",
-    "remainingApprovedCap": "Approved Cap Left",
-    "fallbackFxRate": "Manual FX Rate (Local/Ad)",
-    "fallbackFxHint": "Auto FX fallback active — enter a spot rate if local prices shifted",
-    "unsetPlaceholder": "Auto",
+    "decisionDate": "Date",
+    "daysRemaining": "{{remaining}} / {{total}}d left",
+    "targetFeeRatio": "Target",
+    "budgetPill": "Budget",
+    "approvedCapPill": "Cap",
+    "budgetUnset": "Unset",
+    "budgetPopoverTitle": "Budget & Targets",
+    "close": "Close",
+    "remainingApprovedCap": "Remaining Budget Cap (for Scale / Q4 GMV)",
+    "targetGmvRef": "Monthly GMV Target (optional, {{currency}})",
+    "targetGmvPlaceholder": "Leave blank if unset",
+    "hardCapPlaceholder": "Optional · leave blank for uncapped check",
+    "clearBudget": "Clear (Unset)",
+    "applyBudget": "Apply",
+    "fallbackFxRate": "Manual FX",
+    "fallbackFxNotice": "FX fallback triggered — enter a spot reference rate (Local / Ad currency).",
     "upload": "Upload",
-    "methodology": "Evidence",
+    "evidence": "Evidence",
+    "exportSnapshot": "Export Snapshot",
     "language": "中文",
-    "daysRemaining": "{{remaining}} of {{total}}d left",
-    "demoBadge": "Demo",
-    "uploadedBadge": "Uploaded"
+    "switchLanguageTitle": "Switch language",
+    "decisionDateAria": "Decision date",
+    "storeSwitcherLabel": "Switch store",
+    "demoStoreTag": "Demo",
+    "localStoreTag": "Local",
+    "deleteStore": "Remove local store",
+    "uploadNewStore": "Upload new store…",
+    "tierTooltip": {
+      "L2": "Full history (≥3 full months & ≥6 promo days): weekday + promo patterns enabled.",
+      "L1": "Recent data (≥7 non-promo days with spend variation): probabilistic range enabled without weekday curve.",
+      "L0": "Insufficient or flat signal: deterministic manual mode — no fabricated probabilities."
+    }
   },
   "enums": {
     "tier": {
-      "L0": "L0 · Manual",
-      "L1": "L1 · Short History",
-      "L2": "L2 · Full History"
+      "L0": "Manual · L0",
+      "L1": "Recent · L1",
+      "L2": "Full Model · L2"
     },
     "verdict": {
       "FEASIBLE": "On Track",
-      "BORDERLINE": "Tight Margin",
+      "FEASIBLE_SAVABLE": "Savable",
+      "BORDERLINE": "Borderline",
       "INFEASIBLE": "Off Track"
     },
-    "verdictShort": {
-      "FEASIBLE": "Feasible",
-      "BORDERLINE": "Borderline",
-      "INFEASIBLE": "Infeasible"
-    },
-    "scenario": {
-      "lo": "Conservative Ad Lift",
-      "mid": "Base Ad Lift",
-      "hi": "Optimistic Ad Lift"
-    },
     "scenarioShort": {
-      "lo": "Conservative",
+      "lo": "Organic-Led",
       "mid": "Base",
-      "hi": "Optimistic"
-    },
-    "regime": {
-      "A": "Lower fee by cutting spend",
-      "B": "Lower fee by scaling spend",
-      "C1": "Pause keeps fee below target",
-      "C2": "Fee ratio unbounded"
+      "hi": "Ad-Driven"
     },
     "action": {
+      "STOP": "Pause",
+      "THROTTLE": "Throttle",
+      "SCALE": "Scale"
+    },
+    "actionFull": {
       "STOP": "Pause Ads",
       "THROTTLE": "Throttle Spend",
       "SCALE": "Scale Spend"
-    },
-    "actionSubtitle": {
-      "STOP": "Hold remaining ad spend to protect fee ratio",
-      "THROTTLE": "Reduce daily pace inside the safe budget band",
-      "SCALE": "Push spend higher only if ROI stays above guardrail"
     },
     "fxMethod": {
       "SAME_CURRENCY": "Same Currency (1:1)",
@@ -88,173 +93,287 @@
     },
     "l0Reason": {
       "INSUFFICIENT_NON_PROMO_DAYS": "Too few regular (non-promo) history days",
-      "ZERO_SPEND_VARIATION": "Historical ad spend has no day-to-day variation",
-      "NON_POSITIVE_SLOPE": "Historical ad lift is flat or negative"
-    },
-    "q4Blocked": {
-      "BUDGET_UNCONFIRMED_OR_ZERO": "No confirmed remaining budget cap",
-      "ZERO_MARGINAL_RETURN": "No incremental sales lift assumed"
+      "ZERO_SPEND_VARIATION": "Historical ad spend has little or no day-to-day variation",
+      "NON_POSITIVE_SLOPE": "Extra spend did not show incremental GMV in history"
     },
     "promoSource": {
-      "SPEND_CONTROLLED_WLS": "Spend-controlled WLS",
+      "SPEND_CONTROLLED_WLS": "Spend-controlled weighting",
       "DEFAULT_CONFIG": "Default config (1.0)",
       "USER_OVERRIDE": "User override"
     },
     "friction": {
       "COLD_START_RISK_GT_5D": "Cold-start risk (>5d pause)",
-      "LOW_SPEND_NO_ROI_GUARDRAIL": "Low spend — no ROI guardrail",
-      "SCALE_BLOCKED_ZERO_SLOPE": "Scaling blocked (flat ad lift)",
-      "SCALE_LOCKED_UNCONFIRMED_BUDGET": "Confirm budget cap to unlock",
-      "EXCEEDS_SEARCH_CAP": "Above remaining budget limit",
-      "EXCEEDS_SOFT_BUDGET_APPROVAL_REQUIRED": "Above monthly budget — approval needed",
-      "ROI_JUMP_GT_20PCT_RISK": "Needs >20% Platform ROI jump"
+      "LOW_SPEND_NO_ROI_GUARDRAIL": "Throttle by budget — no platform ROI target needed",
+      "SCALE_BLOCKED_ZERO_SLOPE": "No incremental GMV from recent extra spend — scaling blocked",
+      "SCALE_LOCKED_UNCONFIRMED_BUDGET": "Confirm available budget to unlock scaling",
+      "EXCEEDS_SEARCH_CAP": "Cannot hit target within current budget or ROI limits",
+      "EXCEEDS_SOFT_BUDGET_APPROVAL_REQUIRED": "Above monthly soft budget — approval required",
+      "ROI_JUMP_GT_20PCT_RISK": "Needs >20% ROI jump — may hurt pacing stability"
     },
-    "q2Reason": {
-      "FEASIBLE_WITHIN_SOFT_BUDGET": "Monthly target looks achievable within your remaining budget and confidence bar.",
-      "BORDERLINE_SENSITIVE_OR_APPROVAL_NEEDED": "Hitting target is tight across ad-lift assumptions or needs extra approved budget.",
-      "INFEASIBLE_ALL_SCENARIOS": "None of the ad-lift scenarios hit the fee-ratio target inside budget and ROI limits.",
-      "L0_COMMON_FEASIBLE": "All manual assumptions share a safe remaining spend range.",
-      "L0_PARTIAL_SCENARIO_FEASIBLE": "Only some manual assumptions meet target — no single spend satisfies all of them.",
-      "L0_INFEASIBLE": "Current manual assumptions cannot meet the target fee ratio."
-    },
-    "q4Trigger": {
-      "AUTO_INFEASIBLE": "Recommended Pivot",
-      "OPTIONAL_IF_ABANDON_RATIO": "Switch to GMV Growth",
-      "NOT_TRIGGERED": "Not Triggered"
+    "q2Headline": {
+      "FEASIBLE_WITHIN_SOFT_BUDGET": "Remaining budget keeps month-end\nfee ratio safely on target",
+      "FEASIBLE_QUOTA_USED_UP": "Monthly quota used up — pausing spend\nkeeps fee ratio under target",
+      "FEASIBLE_NO_SPEND_NEEDED": "Pausing spend keeps month-end\nfee ratio under target",
+      "BORDERLINE_SENSITIVE_OR_APPROVAL_NEEDED": "Outcome depends on organic base\nor extra approved budget",
+      "INFEASIBLE_ALL_SCENARIOS": "All scenarios miss target in budget —\nconsider pivoting to GMV growth",
+      "L0_COMMON_FEASIBLE": "All manual assumptions share\na safe remaining spend range",
+      "L0_PARTIAL_SCENARIO_FEASIBLE": "Only some manual assumptions\nmeet target — no single safe spend",
+      "L0_INFEASIBLE": "Manual assumptions cannot reach\nthe target fee ratio this month"
     },
     "model": {
       "baseline0": "Baseline 0 (Naive Pace)",
       "baseline1": "Baseline 1 (Simple Mean)",
-      "proposed": "Proposed v1.6"
+      "proposed": "Proposed v1.7"
+    },
+    "mbbWeighting": {
+      "DECAY_BLOCK_WEIGHTED_CENTERED": "Decay-Weighted Centered MBB"
     }
   },
-  "q1": {
-    "stepLabel": "01 · Where We Stand",
-    "title": "Current Pace & Dual-Caliber Bridge",
-    "subtitle": "Month-to-date actuals linking Platform ROI to your Company Fee Ratio.",
-    "obsSpend": "Spent MTD",
-    "obsGmv": "GMV MTD",
-    "obsFeeRatio": "Company Fee Ratio",
-    "targetFeeRatio": "Target Fee Ratio",
-    "pairedCoverage": "Matched ad days: {{paired}}/{{total}}d",
-    "partialCoverageBadge": "Matched {{paired}}/{{total}}d",
-    "bridgeTitle": "Platform ROI to Company Fee Ratio",
-    "bridgePlatRoi": "Platform ROI",
-    "bridgeSubsidy": "Subsidy Ratio",
-    "bridgeAttr": "Ad-Attributed Share",
-    "bridgeKappa": "Platform-to-Store Bridge",
-    "bridgeCompanyFee": "Company Fee Ratio",
-    "projectionTitle": "Current Pace Forecast",
-    "remSpendPlan": "Planned remaining spend",
-    "hitProb": "Hit chance at current pace",
-    "noProbInterval": "Manual scenario range",
-    "detRange": "Manual fee-ratio range",
-    "likelyRange": "Likely Range (80% band)",
-    "waterfallTitle": "Budget & Pace Waterfall",
-    "waterfallSpent": "Spent MTD",
-    "waterfallSoftRem": "Soft Budget Left",
-    "waterfallPaceRem": "Current Pace Left",
-    "waterfallCap": "Approved Cap",
-    "waterfallQuota": "Monthly Budget",
-    "waterfallNote": "Verbatim budget steps · hover bars for exact values",
-    "gmvTrendTitle": "Month-to-Date Daily GMV",
-    "gmvTrendSubtitle": "Daily store GMV up to {{date}} · highlighted dots mark promo days",
-    "gmvPeakLabel": "Peak",
-    "gmvPromoLabel": "Promo day",
-    "replayHint": "Click chart to replay",
-    "chartLegendP10": "Low (P10)",
-    "chartLegendP50": "Mid (P50)",
-    "chartLegendP90": "High (P90)",
-    "chartLegendTarget": "Target",
-    "chartLegendDetLow": "Range Low",
-    "chartLegendDetHigh": "Range High",
-    "chartRangeLabel": "Projected Fee Ratio",
-    "axisFeeRatio": "Fee Ratio (%)",
-    "vsTarget": "vs target",
-    "insightHeading": "Ad Efficiency & Pace"
+  "card1": {
+    "eyebrow": "MONTHLY FEE-RATIO STATEMENT",
+    "replayTitle": "Replay chart animation",
+    "legendPromo": "Promo day",
+    "legendSpend": "Daily spend",
+    "legendFee": "MTD fee ratio",
+    "legendTarget": "Target",
+    "kpiSub": "Realized MTD · Target {{target}}",
+    "leftZoneTitle": "Actuals to Date",
+    "peakSpend": "Peak day {{val}}",
+    "rightZoneHint": "Straight guides · no fake daily forecast",
+    "ghostStatusQuo": "Status Quo",
+    "l0NoProb": "L0 No Prob.",
+    "focusNoProb": "L0 No Prob. · {{status}}",
+    "focusHitRate": "Hit {{pct}}",
+    "focusRemSpend": "{{action}} · {{spend}} left",
+    "focusRange": "80% band: {{lo}}–{{hi}}",
+    "focusRangeDet": "Manual range: {{lo}}–{{hi}}",
+    "focusRangeDetSingle": "Manual est.: {{val}}",
+    "focusUnavailable": "Unavailable under current limits",
+    "monthEnd": "Month-end",
+    "tooltipDate": "{{date}}",
+    "tooltipSpend": "Spend",
+    "tooltipFee": "MTD fee",
+    "statusQuoName": "Status Quo",
+    "lowLabel": "Low",
+    "highLabel": "High",
+    "scenarioAria": "Scenario"
   },
-  "q2": {
-    "stepLabel": "02 · Can We Hit Target?",
-    "title": "Can We Hit Target This Month?",
-    "activeThreshold": "Decision bar",
-    "activeScenario": "Active view",
-    "pHitSoftBase": "Base budget hit chance",
-    "bestPHitAll": "Best full-cap hit chance",
-    "stopHeadroom": "Buffer if paused",
-    "guardrailCap": "ROI guardrail cap",
-    "highSpendRoi": "High-spend ROI",
-    "fxWarningTitle": "FX Fallback Active",
-    "fxWarningBody": "Using {{method}}. Enter a manual FX rate in the top bar if local pricing shifted.",
-    "scenarioMatrixTitle": "Hit Chance by Ad-Lift Scenario",
-    "l0IntersectionTitle": "Manual Assumption Check",
-    "l0CommonYes": "A single safe spend range works across all manual scenarios",
-    "l0CommonNo": "No single spend works across all manual scenarios",
-    "l0ReasonLabel": "Why manual mode is active",
-    "hitProbLabel": "Hit chance",
-    "l0Panel": {
-      "title": "Manual Baseline & Ad Lift Controls",
-      "subtitle": "Set baseline daily GMV (no ads) and expected sales per extra ad dollar.",
-      "g0Label": "Baseline daily GMV",
-      "mLabel": "Extra GMV per ad unit",
-      "refDailySpend": "Reference daily spend (optional)",
-      "refBounds": "Suggested lift range: {{min}} – {{max}}",
-      "apply": "Update Forecast",
-      "reset": "Reset",
-      "offlineDisabled": "Interactive manual tuning requires the Live API connection."
-    }
+  "card2": {
+    "eyebrow": "INSIGHT · {{page}} / 2",
+    "prev": "Previous insight",
+    "next": "Next insight",
+    "barLabel": "Pass bar {{pct}}",
+    "p1LeftLabel": "Status Quo",
+    "p1RightLabel": "Selected: {{action}}",
+    "p1RightLabelDet": "Manual Est.",
+    "p1L0Title": "L0 · 3-Scenario Feasibility Check",
+    "p1L0CommonYes": "All 3 estimates share a safe range",
+    "p1L0PartialNote": "Only {{count}}/3 estimates hit target",
+    "p1L0AllMiss": "All 3 scenarios miss target",
+    "p1": {
+      "L12_FEAS_SQ_OK_SCALE_CLEAR": {
+        "head": "Current pace is on track\nRoom left to scale up",
+        "sub": "Safe scale cap {{max85}} · Hit rate ≥ 85%"
+      },
+      "L12_FEAS_SQ_OK_SCALE_ROI_HURDLE": {
+        "head": "Current pace is on track\nRoom left to scale up",
+        "sub": "Safe scale cap {{max85}} · Needs ROI ≥ {{reqRoi}}×"
+      },
+      "L12_FEAS_SQ_OK_SCALE_LOCKED": {
+        "head": "Current pace is on track\nEnter remaining budget to unlock Scale",
+        "sub": "Current pace hit rate {{sqHit}} · Add budget cap to size Scale"
+      },
+      "L12_FEAS_SQ_OK_SCALE_CAPPED": {
+        "head": "Current pace is on track\nHold steady at current ROI efficiency",
+        "sub": "Current pace hit rate {{sqHit}} · Scaling not advised now"
+      },
+      "L12_FEAS_SQ_FAIL_THROTTLE": {
+        "head": "Current pace exceeds target\nThrottle remaining spend",
+        "sub": "Keep rem. spend ≤ {{max85}} · Scale needs ROI ≥ {{hurdleRoi}}×",
+        "subNoHurdle": "Keep remaining spend ≤ {{max85}}"
+      },
+      "L12_FEAS_SQ_FAIL_STOP_ONLY": {
+        "head": "Current pace exceeds target\nPause ads immediately",
+        "sub": "Pause hit rate {{stopHit}} · {{remDays}} days left"
+      },
+      "L12_FEAS_SQ_FAIL_SCALE_ONLY": {
+        "head": "Current pace exceeds target\nScale with high ROI to dilute ratio",
+        "sub": "Scale band {{lo}}–{{hi}} · Needs ROI ≥ {{reqRoi}}×"
+      },
+      "L12_BORDERLINE": {
+        "head": "Only {{bestScenario}} hits target\nOutcome relies heavily on organic",
+        "sub": "Peak hit rate {{bestHit}} (below 70% bar)"
+      },
+      "L12_INFEASIBLE": {
+        "head": "Fee ratio cannot recover\nSwitch to GMV growth pivot",
+        "sub": "Even pausing hits {{bestHit}} · {{gapPp}} above target",
+        "subNoGap": "Even pausing hits {{bestHit}} · Target {{target}}"
+      },
+      "L0_COMMON_SQ_OK": {
+        "head": "All 3 estimates hit target\nCurrent pace stays safe",
+        "sub": "Low-data estimate · Safe cap {{hi}}"
+      },
+      "L0_COMMON_SQ_FAIL": {
+        "head": "All 3 estimates hit target\nCap remaining spend to stay safe",
+        "sub": "Low-data estimate · Safe cap {{hi}}"
+      },
+      "L0_PARTIAL": {
+        "head": "Estimates disagree\nTarget depends on ad lift",
+        "sub": "Only {{passCount}}/3 pass · Verify expected ad lift"
+      },
+      "L0_INFEASIBLE": {
+        "head": "All 3 estimates miss target\nPivot to GMV or revisit ad lift",
+        "sub": "Estimate · Current pace ends ~{{sqLo}}–{{sqHi}}"
+      },
+      "CLOSED_MET": {
+        "head": "Month closed on target\n{{marginPp}} below fee goal",
+        "sub": "Final {{actual}} vs Target {{target}}"
+      },
+      "CLOSED_MISS_FINITE": {
+        "head": "Month closed over target\n{{overPp}} above fee goal",
+        "sub": "Final {{actual}} vs Target {{target}}"
+      },
+      "CLOSED_MISS_INF": {
+        "head": "Month closed over target\nSpend with zero GMV",
+        "sub": "Total spend {{spend}} · GMV 0"
+      },
+      "CLOSED_NO_DATA": {
+        "head": "No valid GMV this month\nNo fee-ratio settlement",
+        "sub": "Target {{target}} · Realized GMV is 0"
+      }
+    },
+    "p2": {
+      "scopeMtd": "MTD",
+      "scopeClosed": "Full-month",
+      "NO_GMV": {
+        "head": "No {{scope}} GMV yet\nDaily curve appears after sales",
+        "sub": "Total GMV 0 through {{date}}"
+      },
+      "FIRST_DAY": {
+        "head": "First day GMV recorded\nDaily trend begins tomorrow",
+        "sub": "{{date}} GMV {{val}}"
+      },
+      "PROMO_PEAK": {
+        "head": "Promos drove {{scope}} peak\n{{mult}}× regular daily average",
+        "sub": "Peak {{peakDate}} (Promo) · Promo share {{promoShare}}"
+      },
+      "REGULAR_PEAK_WITH_PROMO": {
+        "head": "Regular day hit {{scope}} peak\nPromos stayed below peak day",
+        "sub": "Peak {{peakDate}} (Regular) · {{promoDays}} promo day(s)"
+      },
+      "NO_PROMO_VOLATILE": {
+        "head": "No promos · volatile {{scope}} GMV\nPeak hit {{mult}}× daily average",
+        "sub": "Peak {{peakDate}} · Avg GMV {{avgGmv}}"
+      },
+      "NO_PROMO_STEADY": {
+        "head": "No promos in {{scope}} window\nDaily GMV paced steadily",
+        "sub": "{{days}} days observed · Avg GMV {{avgGmv}}"
+      }
+    },
+    "p2Title": "Daily GMV Trend",
+    "p2LeftLabel": "Spent MTD",
+    "p2RightLabel": "GMV MTD",
+    "p2LeftLabelClosed": "Total Spend",
+    "p2RightLabelClosed": "Total GMV",
+    "p2PromoLegend": "Promo day"
   },
-  "q3": {
-    "stepLabel": "03 · Action Options",
-    "title": "Pause Ads / Throttle Spend / Scale Spend",
-    "statusQuoOk": "Current spend pace is on track to hit your fee-ratio target.",
-    "statusQuoWarnTitle": "Action needed: current pace will miss your target fee ratio",
-    "statusQuoWarnBody": "Pick a feasible Pause or Throttle option below to bring the month back inside target.",
+  "card3": {
+    "eyebrow": "ACTION COMPARISON · Q3",
+    "kpiSub": "Selected remaining spend",
+    "filterAll": "All",
+    "filterFeasible": "Feasible",
+    "colAction": "Action",
+    "colSpend": "Spend",
+    "colFee": "Fee Mid",
+    "colStatus": "Status",
     "feasible": "Feasible",
-    "infeasible": "Not Feasible",
-    "spendRange": "Safe remaining spend",
-    "recommendedSpend": "Suggested spend",
-    "dailyAvg": "Daily average",
-    "projectedFee": "Likely Range (80% band)",
-    "deterministicFee": "Projected fee ratio",
-    "hitProb": "Hit chance",
-    "reqPlatRoi": "Required Platform ROI",
-    "noOption": "Unavailable under current budget or ROI limits",
-    "effectiveScenario": "Evaluated view",
-    "noneFriction": "No operational warnings"
+    "infeasible": "Blocked",
+    "statusQuoWarn": "Current pace exceeds target — throttle or pause spend.",
+    "statusQuoQuotaUsedWarn": "Monthly quota used up — add an approved cap to keep spending.",
+    "setApprovedCapLink": "Set approved cap",
+    "actionsBasedOn": "Actions based on {{scenario}}",
+    "budgetFeePreviewBadge": "Budget: {{base}} · Fee preview: {{selected}}",
+    "emptyFiltered": "No feasible actions under current limits.",
+    "detailRange": "Safe range {{lo}} – {{hi}}",
+    "detailDaily": "Avg {{val}}/d",
+    "detailFeeBand": "80% band: {{lo}}–{{hi}}",
+    "detailFeeDet": "{{scenario}} est. fee: {{val}}",
+    "detailReqRoi": "Req. Platform ROI {{val}}",
+    "detailBlocked": "Unavailable under current budget or ROI limits.",
+    "detailNoFriction": "No operational risk flags.",
+    "scaleHurdleReachableLine1": "To scale via campaign optimization: {{d12}}/d (1.2×) needs remaining ROI ≥ {{r12}}×; {{d15}}/d (1.5×) needs ≥ {{r15}}×.",
+    "scaleHurdleReachableSingle": "To scale via campaign optimization: {{d}}/d ({{mult}}×) needs remaining ROI ≥ {{r}}×.",
+    "scaleHurdleReachableLine2": "Action cue: cut weak long-tail/new-item sets and fund high-ROI hero sets or live rooms. If unreachable, throttle instead.",
+    "scaleHurdleOverCapLine1": "Required platform ROI to scale exceeds the {{cap}}× normal cap — forced scaling is not advised.",
+    "scaleHurdleOverCapLine2": "Action cue: throttle or pause to protect fee ratio, or switch to the GMV pivot plan on the right.",
+    "scaleUnlockPrompt": "Fee ratio has headroom to scale. Enter remaining monthly budget to unlock Scale sizing.",
+    "scaleUnlockCta": "Enter Remaining Budget",
+    "l0Panel": {
+      "title": "Manual Baseline & Ad-Lift Controls",
+      "subtitle": "Set daily GMV without ads and incremental GMV per unit of ad spend.",
+      "g0Label": "No-ad daily GMV",
+      "mLabel": "Extra GMV / spend unit",
+      "refDailySpend": "Ref. daily spend (opt.)",
+      "refBounds": "Suggested range: {{min}} – {{max}}",
+      "apply": "Update",
+      "reset": "Reset",
+      "offlineDisabled": "Live manual simulation requires an online API connection."
+    }
   },
-  "q4": {
-    "stepLabel": "04 · Switch to GMV Growth",
-    "title": "Remaining-Budget GMV Plan",
-    "expand": "Switch to GMV Growth",
-    "collapse": "Hide Plan",
-    "optionalHint": "If you choose to relax the fee-ratio target, see how much GMV the remaining approved budget can drive.",
-    "autoExpandedBadge": "Recommended pivot",
-    "approvedCap": "Approved budget cap",
-    "targetGmvProgress": "GMV target progress",
-    "blockedBudgetTitle": "Confirm Budget Cap First",
-    "blockedBudgetBody": "Enter a positive Monthly Budget or Approved Cap Left in the top bar to generate a daily GMV spend plan.",
-    "blockedZeroSlopeTitle": "Flat Ad Lift Assumed",
-    "blockedZeroSlopeBody": "No incremental GMV push is modeled while extra ad spend is assumed to add zero sales.",
-    "allocationChartTitle": "Daily Budget Allocation Plan",
-    "allocationChartSubtitle": "Higher stems mark promo & peak days · click chart to replay",
-    "allocationSpend": "Allocated spend",
+  "card4": {
+    "eyebrow": "DUAL-CALIBER BRIDGE · Q1",
+    "replayTitle": "Replay bridge animation",
+    "netGapBadge": "{{gap}} net gap",
+    "stepPlatform": "Platform Implied",
+    "stepGap": "Caliber Gap",
+    "stepCompany": "Company Fee",
+    "bridgeLabel": "Bridge",
+    "subtitle": "Platform ROI {{roi}} → Company fee {{fee}}",
+    "footerSubsidy": "Subsidy {{val}} (↑)",
+    "footerAttr": "Ad Share {{val}} (↓)",
+    "footerMatched": "Matched {{paired}}/{{total}}d",
+    "matchedPartialTip": "Only days with both ad spend and platform ROI are included in the caliber bridge calculation.",
+    "noData": "No paired spend/platform ROI data for this window."
+  },
+  "card5": {
+    "eyebrow": "GMV GROWTH PIVOT · Q4",
+    "tier1Badge": "Switch Advised",
+    "tier1Guidance": "Fee ratio cannot recover this month — switch to the GMV growth plan.",
+    "tier2Badge": "Consider Pivot",
+    "tier2GuidanceScaleRoi": "Holding fee ratio needs {{daily}}/d at ROI ≥ {{roi}}×; pivot if unreachable.",
+    "tier2GuidanceBorderline": "Hit rate is under 70% — pivot early if you prefer lower risk.",
+    "tier2GuidanceStopColdStart": "Holding fee ratio needs a {{days}}-day pause (cold-start risk) — consider pivoting.",
+    "approvedCap": "Remaining Budget Cap",
+    "softBudgetLeft": "Remaining Budget",
+    "gmvProgress": "GMV Target Progress",
+    "mtdGmvProgress": "MTD GMV Progress",
+    "allocationChartTitle": "Daily Promo-Weighted Allocation",
+    "allocationChartTitleRegular": "Daily Pacing Budget Allocation",
+    "allocationSpend": "Daily spend",
+    "promoPeakTag": "Promo day",
+    "promoLegendWithMult": "Promo day {{mult}}×",
     "allocationPsi": "Day weight",
-    "promoPeakTag": "Peak day",
-    "scenarioTableTitle": "GMV & Fee Ratio by Ad-Lift Scenario",
+    "blockedBudgetTitle": "Set a Budget Cap First",
+    "blockedBudgetBody": "Set a positive monthly soft budget or approved hard cap to generate a daily GMV growth plan.",
+    "blockedBudgetCta": "Set Budget Cap",
+    "blockedQuotaUsedTitle": "Monthly Quota Used Up",
+    "blockedQuotaUsedBody": "Enter an approved cap to keep spending and generate a daily GMV growth plan.",
+    "blockedQuotaUsedCta": "Enter Approved Cap",
+    "blockedZeroSlopeTitle": "No Incremental GMV Assumed",
+    "blockedZeroSlopeBody": "When extra ad spend produces no incremental sales, no GMV growth plan is generated.",
+    "noPlan": "No daily allocation plan generated for this window.",
     "colScenario": "Scenario",
     "colGmv": "GMV Range",
-    "colFeeRatio": "Fee Ratio",
-    "colDetGmv": "Projected GMV",
-    "colDetFee": "Fee Ratio",
-    "primaryBadge": "Base",
-    "noPlan": "No daily allocation plan generated."
+    "colDetGmv": "Est. GMV",
+    "colFee": "Fee Ratio",
+    "primaryBadge": "Base"
   },
   "evidence": {
     "drawerTitle": "Evidence, Backtest & Technical Audit",
-    "drawerSubtitle": "Methodology notes, validation errors, and raw engine parameters kept out of the main operator view.",
     "close": "Close",
     "backtestSection": "Conditional Rolling-Origin Backtest",
     "backtestPeriod": "Period: {{year}}-{{month}} · Display currency: {{currency}}",
+    "backtestConditionalNote": "Rolling backtest measures conditional forecast accuracy given actual remaining spend across 6 single-store origins.",
     "commonOriginsNote": "Common non-L0 evaluation origins: {{count}} ({{list}})",
     "l0OriginsNote": "Isolated L0 trigger origins: {{list}}",
     "l0OriginsNone": "Isolated L0 trigger origins: None",
@@ -264,7 +383,7 @@
     "colRmse": "RMSE (pp)",
     "errorChartTitle": "Per-Origin Absolute Error (percentage points)",
     "errorChartSubtitle": "Hollow markers indicate L0 trigger origins · click chart to replay",
-    "originPrefix": "Day ",
+    "originPrefix": "D",
     "l0Marker": "L0",
     "auditSection": "Technical Audit Trace",
     "specVersion": "Spec version",
@@ -289,44 +408,98 @@
     "fxMethod": "FX method",
     "fxDays": "FX valid days",
     "caveatsSection": "Methodology Caveats & Validation Scope",
-    "caveatSingleStore": "Single-store, single-month validation: backtest errors reflect one anonymized SEA storefront month and should not be generalized without multi-store testing.",
-    "caveatTransition": "Cross-month regime transition lag: early-month origins depend on prior-month seasonality and may lag abrupt promo or organic traffic shifts.",
-    "caveatEndogeneity": "Observational endogeneity: daily spend reacts to operator decisions, so WLS slopes reflect historical association rather than randomized causal lift."
+    "caveatSingleStore": "Single-store, single-month validation: backtest errors reflect one anonymized SEA store month; cross-store generalization requires additional validation.",
+    "caveatTransition": "Cross-month regime transition lag: early-month origins rely on prior-month seasonality and may briefly lag abrupt promo or organic shifts.",
+    "caveatEndogeneity": "Observational endogeneity: historical daily spend is operator-managed, so fitted lift reflects historical association rather than randomized causal incrementality."
   },
   "upload": {
-    "title": "Upload Store Data",
-    "subtitle": "Import an Excel (.xlsx) or CSV daily table. Restricted Tier 3 prototype sheets are blocked automatically.",
-    "fileLabel": "Daily Data File (.xlsx or .csv)",
-    "filePlaceholder": "Choose a file…",
+    "eyebrow": "DATA INGESTION · CLEAN ROOM",
+    "title": "Upload Store Daily Data",
+    "subtitle": "Drop an Excel (.xlsx) or CSV daily table. Only raw daily columns are ingested; legacy calculation sheets are blocked.",
+    "dropTitle": "Drag & drop .xlsx or .csv daily table here",
+    "dropSubtitle": "or click to browse · UTF-8 CSV / XLSX",
+    "selectedFile": "Selected: {{name}}",
+    "downloadTemplate": "Download Standard Template CSV",
+    "downloadPromoTemplate": "Download Template (.csv)",
+    "storeName": "Store Name",
+    "storeNamePlaceholder": "Auto-filled from filename",
     "localCurrency": "Local Currency (GMV)",
     "adCurrency": "Ad Currency (Spend)",
-    "dateFormat": "Date Format",
-    "dateFormatAuto": "Auto ISO (YYYY-MM-DD)",
-    "dateFormatUS": "US (%m/%d/%Y)",
-    "dateFormatEU": "EU (%d/%m/%Y)",
-    "promoPreset": "Promo Calendar Preset (optional)",
-    "promoPresetNone": "None (from file or all regular days)",
+    "promoPreset": "Promo Calendar Preset",
+    "promoPresetNone": "None (use file column or regular days)",
     "presets": {
       "vn_sea_promo_preset": "Vietnam (SEA Double-Day)",
       "th_sea_promo_preset": "Thailand (SEA Double-Day)",
       "id_sea_promo_preset": "Indonesia (SEA Double-Day)",
-      "us_promo_preset": "United States (Major Retail)"
+      "us_promo_preset": "United States (Retail Promos)"
     },
     "customPromoFile": "Custom Promo CSV (optional)",
-    "sheetName": "Excel Sheet Name (optional)",
-    "sheetNamePlaceholder": "First valid sheet",
     "submit": "Validate & Load",
     "validating": "Validating…",
     "cancel": "Cancel",
-    "resetToDemo": "Reset to Demo",
     "missingFile": "Please choose an .xlsx or .csv file first.",
-    "offlineUploadNote": "File upload validation requires an active Live API server."
+    "offlineUploadNote": "Uploading and validating custom files requires an online API connection.",
+    "requiredColsHint": "Required columns: date · spend_ad · gmv_local",
+    "tier3Title": "Legacy Calculation Sheet Blocked",
+    "tier3Body": "This workbook contains restricted legacy prototype sheets or hardcoded calculation tabs that can contaminate metrics. Please export only raw daily data rows and try again.",
+    "tier3Reset": "Choose another file"
   },
   "errors": {
-    "TIER3_SHEET_FORBIDDEN": "Blocked for clean-room safety: Tier 3 prototype sheets are not permitted. Export raw daily source columns only.",
-    "FX_CALIBRATION_FAILED": "Could not calibrate FX rate from this window. Enter a manual FX rate in the top bar.",
-    "INVALID_DECISION_DATE": "Selected decision date is outside the valid window for this dataset.",
-    "UPLOAD_VALIDATION_FAILED": "Uploaded file failed validation. Check required columns, date format, and numeric values.",
-    "NETWORK_OFFLINE": "Live API unreachable — switched to offline demo snapshot."
+    "TIER3_SHEET_FORBIDDEN": "Legacy calculation sheet detected and blocked. Export raw daily rows only.",
+    "FX_CALIBRATION_FAILED": "Unable to calibrate FX rate automatically — please enter a manual rate in the top bar.",
+    "INVALID_DECISION_DATE": "Selected decision date is outside the valid window of this dataset.",
+    "UPLOAD_VALIDATION_FAILED": "Uploaded file failed validation. Please verify required columns, dates, and numbers.",
+    "NETWORK_OFFLINE": "Unable to reach the Live API — showing offline demo snapshot."
+  },
+  "closed": {
+    "dateOption": "{{date}} (Closed)",
+    "headerProgress": "Month Closed · {{total}} / {{total}}d",
+    "tierBadge": "Settled · Final",
+    "tierTooltip": "Full month closed — showing deterministic final settlement actuals without forecasts.",
+    "targetMet": "Target Met",
+    "overTarget": "Over Target",
+    "noData": "No GMV",
+    "card1TabLabel": "Month Closed · Final Actuals",
+    "card1KpiSub": "Final company fee ratio · Target {{target}}",
+    "card1FocusTitle": "Total Spend {{val}}",
+    "card1FocusRow2": "Actual {{actual}} vs Target {{target}} ({{gap}})",
+    "card2BarActual": "Final Actual",
+    "card2BarTarget": "Target Line",
+    "card3Eyebrow": "MONTH CLOSED · RECAP",
+    "card3Title": "Month Ended — No Actions Needed",
+    "card3Body": "All calendar days for this month are finalized. Reallocating or pausing spend no longer applies.",
+    "card3TotalSpend": "Final Ad Spend",
+    "card3DailyAvg": "Avg Spend / Day",
+    "card3ReviewBtn": "Review Mid-Month ({{date}})",
+    "card5Eyebrow": "FINAL STORE GMV · RECAP",
+    "card5Title": "Period Closed — Plan Next Month",
+    "card5Body": "Remaining-day GMV pivot allocation is closed once the month ends. Use final actuals as next month's baseline.",
+    "card5FinalGmv": "Final Store GMV",
+    "card5GmvProgress": "GMV Target Progress"
+  },
+  "promoCalendar": {
+    "pillLabel": "Promo Calendar · {{count}}d",
+    "ariaLabel": "Open promo calendar",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "backToCurrent": "Back to current",
+    "monthCount": "{{count}} promo day(s) in month",
+    "clearMonth": "Clear month",
+    "bulkUpload": "Upload schedule",
+    "downloadTemplate": "Download Template (.csv)",
+    "presetPlaceholder": "Import preset…",
+    "importSuccess": "Imported {{count}} promo day(s) across {{months}} month(s)",
+    "presetImported": "Imported preset {{preset}}: {{count}} promo day(s)",
+    "offlineXlsxError": "Offline mode supports .csv only — start the Live API to upload .xlsx.",
+    "importErrorFallback": "Failed to parse schedule file. Check the date column and format.",
+    "weekdays": {
+      "mon": "Mo",
+      "tue": "Tu",
+      "wed": "We",
+      "thu": "Th",
+      "fri": "Fr",
+      "sat": "Sa",
+      "sun": "Su"
+    }
   }
 }
